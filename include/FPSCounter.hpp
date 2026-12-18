@@ -1,8 +1,8 @@
 #pragma once
 #include <span>
-#include "beatsaber-hook/shared/safeptr.hpp"
+#include "beatsaber-hook/safeptr.hpp"
 
-#include "custom-types/shared/coroutine.hpp"
+#include "custom-types/coroutine.hpp"
 
 #include "UnityEngine/AssetBundle.hpp"
 #include "UnityEngine/GameObject.hpp"
@@ -18,8 +18,8 @@ namespace GraphicsTweaks
 
         static custom_types::Helpers::Coroutine LoadBund();
 
-        static custom_types::Helpers::Coroutine LoadBundleFromMemoryAsync(std::span<const uint8_t> bytes, UnityEngine::AssetBundle*& out);
+        static custom_types::Helpers::Coroutine LoadBundleFromMemoryAsync(std::span<const uint8_t> bytes, std::string_view assetName, safe_ptr<UnityEngine::AssetBundle*>& out);
 
-        static custom_types::Helpers::Coroutine LoadAssetFromBundleAsync(UnityEngine::AssetBundle* bundle, std::string_view name, System::Type* type, UnityEngine::Object*& out);
+        static custom_types::Helpers::Coroutine LoadAssetFromBundleAsync(UnityEngine::AssetBundle* bundle, std::string_view name, System::Type* type, safe_ptr<UnityEngine::GameObject*>& out);
     };
 };

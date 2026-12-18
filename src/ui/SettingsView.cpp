@@ -2,21 +2,21 @@
 #include "assets.hpp"
 #include "logging.hpp"
 #include "GlobalNamespace/OVRPlugin.hpp"
-#include "bsml/shared/BSML.hpp"
-#include "bsml/shared/BSML/Components/Backgroundable.hpp"
+#include "bsml/BSML.hpp"
+#include "bsml/BSML/Components/Backgroundable.hpp"
 #include "UnityEngine/Resources.hpp"
 #include "UnityEngine/Color.hpp"
 #include "GlobalNamespace/OVRPlugin.hpp"
 #include "GlobalNamespace/ConditionalActivation.hpp"
 #include "GlobalNamespace/ShockwaveEffect.hpp"
 #include "GlobalNamespace/MenuShockwave.hpp"
-#include "bsml/shared/BSML/MainThreadScheduler.hpp"
+#include "bsml/BSML/MainThreadScheduler.hpp"
 #include "GlobalNamespace/OVRPlugin.hpp"
 #include "GraphicsTweaksConfig.hpp"
 #include "main.hpp"
 #include "FPSCounter.hpp"
-#include "bsml/shared/BSML/SharedCoroutineStarter.hpp"
-#include "bsml/shared/BSML-Lite/Creation/Text.hpp"
+#include "bsml/BSML/SharedCoroutineStarter.hpp"
+#include "bsml/BSML-Lite/Creation/Text.hpp"
 #include "TMPro/TextMeshProUGUI.hpp"
 #include "UI/Formatters.hpp"
 #include "GlobalNamespace/OVRManager.hpp"
@@ -517,15 +517,7 @@ void GraphicsTweaks::UI::SettingsView::set_FPSCounterAdvancedValue(bool value) {
     DEBUG("Setting Advanced FPS Counter {}", value);
     getGraphicsTweaksConfig().FpsCounterAdvanced.SetValue(value, instantlySave);
     
-    // Load the FPS counter if it's not loaded 
-    if (value && !FPSCounter::counter) {
-        BSML::SharedCoroutineStarter::get_instance()->StartCoroutine(custom_types::Helpers::CoroutineHelper::New(FPSCounter::LoadBund()));
-    }
-
-    // If the counter is not loaded, it will set the active state when it's loaded, otherwise set it now
-    if (FPSCounter::counter) {
-        FPSCounter::counter->SetActive(value);
-    }
+    FPSCounter::UpdateCounter();
 }
 
 // colorSpaceValue

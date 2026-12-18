@@ -1,76 +1,39 @@
 name: NDK build
-
-env:
-  module_id: graphicstweaks
-  qmodName: GraphicsTweaks 
-  cache-name: GT_cache
-
 on:
   workflow_dispatch:
   push:
     branches: [ main, dev, BSML-rewrite, song-details ]
   pull_request:
     branches: [ main ]
-
 jobs:
   build:
     runs-on: ubuntu-latest
-    
+    env:
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
     steps:
-    - uses: actions/checkout@v4
-      name: Checkout
+    - uses: actions/checkout@v6
+    - uses: Fernthedev/qpm-action@v2
       with:
-        submodules: true
-        lfs: true
-
-    - uses: seanmiddleditch/gha-setup-ninja@v5
-
-   
-
-    - name: Get QPM
-      uses: Fernthedev/qpm-action@v1
-      with:
-        resolve_ndk: true
-        #required
-        workflow_token: ${{secrets.GITHUB_TOKEN}}
-        restore: true # will run restore on download
-        cache: true #will cache dependencies
-        
-    - name: Build
+        workflow_token: ${{ secrets.GITHUB_TOKEN }}
+    - name: Test temporary overrides
       run: |
-        cd ${GITHUB_WORKSPACE}
-        pwsh -Command ./scripts/build.ps1
-        qpm qmod build
-
-    - name: Create Qmod
+        clang++ -std=c++20 -Iinclude -Ishared tests/overrides.cpp -o /tmp/test-overrides
+        /tmp/test-overrides
+    - name: Build and verify packages
       run: |
-        pwsh -Command ./scripts/createqmod.ps1 ${{env.qmodName}}
-
-    - name: Get Library Name
-      id: libname
-      run: |
-        cd ./build/
-        pattern="lib${module_id}*.so"
-        files=( $pattern )
-        echo ::set-output name=NAME::"${files[0]}"
-
-    - name: Upload non-debug artifact
-      uses: actions/upload-artifact@v4
+        qpm2 qmod zip
+        qpm2 qpkg --no-build graphicstweaks.qpkg --offline
+        unzip -p GraphicsTweaks.qmod libgraphicstweaks.so | cmp - build/libgraphicstweaks.so
+        unzip -p GraphicsTweaks.qmod mod.json | jq -e '.packageVersion == "1.47.0_38915" and .modFiles == ["libgraphicstweaks.so"]'
+        for symbol in GT_GetStateV1 GT_SetOverridesV1 GT_ClearOverridesV1; do
+          nm -D --defined-only build/libgraphicstweaks.so | grep " $symbol$"
+        done
+    - uses: actions/upload-artifact@v7
       with:
-        name: ${{ steps.libname.outputs.NAME }}
-        path: ./build/${{ steps.libname.outputs.NAME }}
+        name: GraphicsTweaks
         if-no-files-found: error
-
-    - name: Upload qmod artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: ${{env.qmodName}}.qmod
-        path: ./${{ env.qmodName }}.qmod
-        if-no-files-found: error
-
-    - name: Upload debug artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: debug_${{ steps.libname.outputs.NAME }}
-        path: ./build/debug/${{ steps.libname.outputs.NAME }}
-        if-no-files-found: error
+        path: |
+          GraphicsTweaks.qmod
+          graphicstweaks.qpkg
+          build/libgraphicstweaks.so
+          build/debug/libgraphicstweaks.so

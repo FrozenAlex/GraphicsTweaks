@@ -1,6 +1,6 @@
 #include "Utils.hpp"
 #include <optional>
-#include "conditional-dependencies/shared/main.hpp"
+#include <shared/main.hpp>
 
 
 namespace GraphicsTweaks {

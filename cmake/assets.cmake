@@ -1,5 +1,6 @@
 function(generate_assets assets_folder assets_header)
     file(GLOB_RECURSE asset_files CONFIGURE_DEPENDS LIST_DIRECTORIES false "${assets_folder}/*")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${asset_files})
     get_filename_component(header_folder "${assets_header}" DIRECTORY)
 
     set(header [=[#pragma once
@@ -29,6 +30,9 @@ namespace Assets {
 
         file(RELATIVE_PATH embed_path "${header_folder}" "${asset_file}")
         string(APPEND header "        inline constexpr uint8_t ${identifier}[] = {\n            #embed \"${embed_path}\" suffix(, 0) if_empty(0)\n        };\n")
+
+        file(SHA256 "${asset_file}" asset_hash)
+        string(APPEND header "        // SHA-256 ${asset_hash}\n")
 
         get_filename_component(extension "${asset_file}" LAST_EXT)
         if(extension STREQUAL ".bsml")

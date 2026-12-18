@@ -1,6 +1,6 @@
 #include "main.hpp"
 #include "logging.hpp"
-#include "beatsaber-hook/shared/hooking.hpp"
+#include "beatsaber-hook/hooking.hpp"
 #include "GlobalNamespace/OVRPlugin.hpp"
 #include "Tayx/Graphy/Fps/G_FpsGraph.hpp"
 #include "Tayx/Graphy/Fps/G_FpsMonitor.hpp"
