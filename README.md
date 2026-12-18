@@ -7,12 +7,25 @@ public header and matching ARM64 library.
 
 ## Temporary graphics overrides
 
-Include [Overrides.hpp](shared/Overrides.hpp) and link `libgraphicstweaks.so`.
-Declare `graphicstweaks` version `^0.2.1` as a required mod dependency.
+Add a direct dependency to your `qpm2.json` and run `qpm2 restore`.
+Before the registry release, install the matching QPKG in the consumer's cache
+with `qpm2 install --path /path/to/graphicstweaks.qpkg`.
+
+```json
+{
+  "dependencies": {
+    "graphicstweaks": { "versionRange": "^0.2.1", "qmod": "required" }
+  }
+}
+```
+
+Use the generated toolchain to link `libgraphicstweaks.so` and include
+[the public header](shared/Overrides.hpp).
 Call on the Unity main thread after settings initialization. Check the returned
 status before using the output or releasing a handle.
 
 ```cpp
+#include <graphicstweaks/Overrides.hpp>
 namespace GT = GraphicsTweaks::API;
 GT::Handle handle = 0;
 GT::Override patch[] = {{GT::Field::GameResolution, 0.85}, {GT::Field::Bloom, 1}};
@@ -37,6 +50,15 @@ Bloom and BloomQuality are linked. Quality 0 disables bloom and 1 or 2 enables
 the game effect. Set scene-dependent options such as walls, smoke and the
 basic FPS counter before starting a level. `GT_GetStateV1` returns requested
 values, which may differ from hardware readback.
+
+## Package verification
+
+Run `python tests/consumer.py graphicstweaks.qpkg` after packaging. This uses an
+isolated cache to install the archive, restore its dependencies, compile a
+separate ARM64 library, and verify the required dependency in its QMOD.
+The release tag and `qmod.downloadUrl` must match the package version.
+Publish the GitHub release containing `GraphicsTweaks.qmod` and
+`graphicstweaks.qpkg` before registering the public QPKG URL with QPM2.
 
 ## Rendering and FPS
 

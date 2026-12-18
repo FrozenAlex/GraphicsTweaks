@@ -3,7 +3,8 @@
   "id": "graphicstweaks",
   "version": "0.2.1",
   "additionalData": {
-    "url": "https://github.com/FrozenAlex/GraphicsTweaks"
+    "url": "https://github.com/FrozenAlex/GraphicsTweaks",
+    "description": "Quest graphics settings, restored bloom shaders, FPS overlays and temporary per-mod overrides."
   },
   "workspace": {
     "scripts": {
@@ -33,7 +34,8 @@
       "./build",
       "./extern/libs"
     ],
-    "includeFiles": []
+    "includeFiles": [],
+    "downloadUrl": "https://github.com/FrozenAlex/GraphicsTweaks/releases/download/v0.2.1/GraphicsTweaks.qmod"
   },
   "dependencies": {
     "beatsaber-hook": {

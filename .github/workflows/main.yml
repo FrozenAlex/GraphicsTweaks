@@ -28,6 +28,8 @@ jobs:
         for symbol in GT_GetStateV1 GT_SetOverridesV1 GT_ClearOverridesV1; do
           nm -D --defined-only build/libgraphicstweaks.so | grep " $symbol$"
         done
+    - name: Restore, compile and package a clean QPM2 consumer
+      run: python3 tests/consumer.py graphicstweaks.qpkg
     - uses: actions/upload-artifact@v7
       with:
         name: GraphicsTweaks

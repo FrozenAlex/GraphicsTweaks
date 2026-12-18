@@ -12,7 +12,9 @@ jobs:
     steps:
     - uses: actions/checkout@v6
     - id: tag
-      run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      run: |
+        test "$GITHUB_REF_NAME" = "v$(jq -r .version qpm2.json)"
+        echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
     - uses: Fernthedev/qpm-action@v2
       with:
         version: ${{ steps.tag.outputs.version }}
@@ -30,6 +32,8 @@ jobs:
         for symbol in GT_GetStateV1 GT_SetOverridesV1 GT_ClearOverridesV1; do
           nm -D --defined-only build/libgraphicstweaks.so | grep " $symbol$"
         done
+    - name: Restore, compile and package a clean QPM2 consumer
+      run: python3 tests/consumer.py graphicstweaks.qpkg
     - name: Prepare release
       run: |
         mv build/debug/libgraphicstweaks.so build/debug/debug_libgraphicstweaks.so

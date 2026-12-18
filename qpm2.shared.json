@@ -5,7 +5,7 @@
     "id": "graphicstweaks",
     "version": "0.2.1",
     "additionalData": {
-      "description": "",
+      "description": "Quest graphics settings, restored bloom shaders, FPS overlays and temporary per-mod overrides.",
       "author": "",
       "license": "",
       "url": "https://github.com/FrozenAlex/GraphicsTweaks"
@@ -38,6 +38,7 @@
         "./extern/libs"
       ],
       "includeFiles": [],
+      "downloadUrl": "https://github.com/FrozenAlex/GraphicsTweaks/releases/download/v0.2.1/GraphicsTweaks.qmod",
       "id": "graphicstweaks"
     },
     "dependencies": {
