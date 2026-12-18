@@ -2,88 +2,25 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "NDK Build",
-            "detail": "Builds the library using ndk-build.cmd",
-            "type": "shell",
-            "command": "ndk-build",
-            "windows": {
-                "command": "ndk-build.cmd"
-            },
-            "args": ["NDK_PROJECT_PATH=.", "APP_BUILD_SCRIPT=./Android.mk", "NDK_APPLICATION_MK=./Application.mk"],
-            "group": "build",
-            "options": {
-                "env": {}
-            }
-        },
-        {
             "label": "Powershell Build",
-            "detail": "Builds the library using Powershell (recommended)",
             "type": "shell",
-            "command": "./build.ps1",
-            "windows": {
-                "command": "./build.ps1"
-            },
-            "group": {
-                "kind": "build",
-                "isDefault": true
-            },
-            "options": {
-                "env": {}
-            }
+            "command": "qpm2 s build",
+            "group": "build",
+            "problemMatcher": []
         },
         {
             "label": "Powershell Build and Copy",
-            "detail": "Builds and copies the library to the Quest using ADB and force-quits Beat Saber",
             "type": "shell",
-            "command": "./copy.ps1",
-            "windows": {
-                "command": "./copy.ps1"
-            },
+            "command": "./scripts/copy.ps1",
             "group": "build",
-            "options": {
-                "env": {}
-            }
+            "problemMatcher": []
         },
         {
-            "label": "QMOD Build",
-            "detail": "Builds a .qmod to be installed into BMBF or QuestPatcher",
+            "label": "Package QMOD",
             "type": "shell",
-            "command": "./buildQMOD.ps1",
-            "windows": {
-                "command": "./buildQMOD.ps1"
-            },
-            "args": [],
+            "command": "qpm2 s qmod",
             "group": "build",
-            "options": {
-                "env": {}
-            }
-        },
-        {
-            "label": "Start logging",
-            "detail": "Begin logging from the Quest to the console",
-            "type": "shell",
-            "command": "./start-logging.ps1",
-            "windows": {
-                "command": "./start-logging.ps1"
-            }
-        },
-        {
-            "label": "Start logging to file",
-            "detail": "Begin logging from the Quest to the console and saving output to a file 'logcat.log'",
-            "type": "shell",
-            "command": "./start-logging.ps1 --file",
-            "windows": {
-                "command": "./start-logging.ps1 --file"
-            }
-        },
-        {
-            "label": "Restart Beat Saber",
-            "detail": "Force-quits and restarts Beat Saber on the Quest",
-            "type": "shell",
-            "command": "./start-logging.ps1",
-            "windows": {
-                "command": "./start-logging.ps1"
-            }
+            "problemMatcher": []
         }
     ]
 }

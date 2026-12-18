@@ -1,6 +1,6 @@
 #pragma once
 
-#include "paper2_scotland2/shared/logger.hpp"
+#include "paper2_scotland2/logger.hpp"
 
 //#define LOG_INFO(value...)
 #define INFO(str, ...) Paper::Logger::fmtLogTag<Paper::LogLevel::INF>(str, "GraphicsTweaks" __VA_OPT__(, __VA_ARGS__))

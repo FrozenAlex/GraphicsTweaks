@@ -4,11 +4,12 @@
 #include "RestoredBloom/GlowWallShaderCoverage.hpp"
 #endif
 #include "FPSCounter.hpp"
-#include "bsml/shared/BSML/SharedCoroutineStarter.hpp"
-#include "GraphicsTweaksConfig.hpp"
+#include "bsml/BSML/SharedCoroutineStarter.hpp"
+#include "Effective.hpp"
 #include "assets.hpp"
 #include "logging.hpp"
-#include "beatsaber-hook/shared/hooking.hpp"
+#include "custom-types/delegate.hpp"
+#include "UnityEngine/Events/UnityAction_2.hpp"
 #include "UnityEngine/AssetBundle.hpp"
 #include "UnityEngine/HideFlags.hpp"
 #include "UnityEngine/Material.hpp"
@@ -138,10 +139,10 @@ namespace {
 #endif
 
     custom_types::Helpers::Coroutine Load(Entry& entry) {
-        UnityEngine::AssetBundle* bundle = nullptr;
+        safe_ptr<UnityEngine::AssetBundle*> bundle;
         co_yield custom_types::Helpers::CoroutineHelper::New(
-            FPSCounter::LoadBundleFromMemoryAsync(entry.bytes, bundle));
-        entry.bundle = bundle;
+            FPSCounter::LoadBundleFromMemoryAsync(entry.bytes, entry.assetName, bundle));
+        entry.bundle = bundle ? bundle.ptr() : nullptr;
         if (!entry.bundle) {
             ERROR("{} bundle could not be loaded; original shader retained", entry.sourceName);
             co_return;
@@ -177,7 +178,7 @@ void Apply() {
 #ifdef GRAPHICSTWEAKS_SHADER_GPU_CHECK
     CheckUIShaders();
 #endif
-    bool enabled = getGraphicsTweaksConfig().ExperimentalBloomShaders.GetValue();
+    bool enabled = GraphicsTweaks::Effective::ExperimentalBloomShaders();
     if (enabled && !loading && BSML::SharedCoroutineStarter::get_instance() &&
             std::any_of(Entries().begin(), Entries().end(),
             [](const Entry& entry) { return !entry.attempted; })) {
@@ -237,13 +238,10 @@ void Apply() {
     }
 }
 
-MAKE_HOOK_MATCH(SceneLoaded, &UnityEngine::SceneManagement::SceneManager::Internal_SceneLoaded,
-    void, UnityEngine::SceneManagement::Scene scene, UnityEngine::SceneManagement::LoadSceneMode mode) {
-    SceneLoaded(scene, mode);
-    Apply();
-}
-
 void InstallHooks() {
-    INSTALL_HOOK(Logger, SceneLoaded);
+    using namespace UnityEngine::SceneManagement;
+    using Listener = UnityEngine::Events::UnityAction_2<Scene, LoadSceneMode>;
+    SceneManager::add_sceneLoaded(custom_types::MakeDelegate<Listener*>(
+        std::function<void(Scene, LoadSceneMode)>{[](Scene, LoadSceneMode) { Apply(); }}));
 }
 }

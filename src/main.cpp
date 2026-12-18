@@ -37,20 +37,20 @@
 #include "UnityEngine/Time.hpp"
 #include "Zenject/DiContainer.hpp"
 #include "_config.hpp"
-#include "bsml/shared/BSML.hpp"
-#include "bsml/shared/BSML/MainThreadScheduler.hpp"
+#include "bsml/BSML.hpp"
+#include "bsml/BSML/MainThreadScheduler.hpp"
 #include "logging.hpp"
 #include <algorithm>
 #include <cstddef>
-#include "beatsaber-hook/shared/api.hpp"
-#include "beatsaber-hook/shared/hooking.hpp"
+#include "beatsaber-hook/api.hpp"
+#include "beatsaber-hook/hooking.hpp"
 #include "GlobalNamespace/MainSystemInit.hpp"
 #include "GlobalNamespace/SettingsManager.hpp"
 #include "GlobalNamespace/MirrorRendererSO.hpp"
 
 #include "GlobalNamespace/SettingsApplicatorSO.hpp"
 #include "BeatSaber/Settings/QualitySettings.hpp"
-#include "GraphicsTweaksConfig.hpp"
+#include "Effective.hpp"
 #include "FPSCounter.hpp"
 #include "RestoredBloom/ShaderReplacement.hpp"
 
@@ -112,21 +112,21 @@ GraphicsTweaks::PerformancePreset::GetCustomPreset() {
 
   // Set the foveated rendering level based on the current settings
   preset->quest.foveatedRenderingGameplay =
-      getGraphicsTweaksConfig().InGameFoveatedRenderingLevel.GetValue();
+      GraphicsTweaks::Effective::InGameFoveatedRenderingLevel();
   preset->quest.foveatedRenderingMenu =
-      getGraphicsTweaksConfig().MenuFoveatedRenderingLevel.GetValue();
+      GraphicsTweaks::Effective::MenuFoveatedRenderingLevel();
 
   preset->quality.smokeGraphics =
-      getGraphicsTweaksConfig().SmokeQuality.GetValue() > 0;
+      GraphicsTweaks::Effective::SmokeQuality() > 0;
   preset->quality.maxShockwaveParticles =
-      getGraphicsTweaksConfig().NumShockwaves.GetValue();
+      GraphicsTweaks::Effective::NumShockwaves();
 
   // Burn marks are broken in Quest, so disable them
   preset->quality.burnMarkTrails =
-      getGraphicsTweaksConfig().Burnmarks.GetValue();
+      GraphicsTweaks::Effective::Burnmarks();
 
   // Handle bloom quality
-  int bloomQuality = getGraphicsTweaksConfig().BloomQuality.GetValue();
+  int bloomQuality = GraphicsTweaks::Effective::BloomQuality();
   switch (bloomQuality) {
   case 0:
     preset->quality.mainEffect =
@@ -145,7 +145,7 @@ GraphicsTweaks::PerformancePreset::GetCustomPreset() {
         BeatSaber::Settings::QualitySettings::MainEffectOption::Off;
   }
 
-  auto mirrorQuality = getGraphicsTweaksConfig().Mirror.GetValue();
+  auto mirrorQuality = GraphicsTweaks::Effective::Mirror();
   switch (mirrorQuality) {
   case 0:
     preset->quality.mirror =
@@ -168,7 +168,7 @@ GraphicsTweaks::PerformancePreset::GetCustomPreset() {
         BeatSaber::Settings::QualitySettings::MirrorQuality::Off;
   }
 
-  auto wallQuality = getGraphicsTweaksConfig().WallQuality.GetValue();
+  auto wallQuality = GraphicsTweaks::Effective::WallQuality();
   switch (wallQuality) {
   case 0:
     preset->quality.obstacles =
@@ -187,20 +187,18 @@ GraphicsTweaks::PerformancePreset::GetCustomPreset() {
         BeatSaber::Settings::QualitySettings::ObstacleQuality::Low;
   }
 
-  bool distortionsUsed =
-      getGraphicsTweaksConfig().WallQuality.GetValue() == 2 ||
-      getGraphicsTweaksConfig().MenuShockwaves.GetValue() ||
-      getGraphicsTweaksConfig().GameShockwaves.GetValue();
+  const bool distortionsUsed = GraphicsTweaks::VRRenderingParamsSetup::UsesScreenDisplacement();
 
-  if (isQuest1) {
-    distortionsUsed = false;
-  }
-
-  // If the wall quality is ObstacleHW, enable screen displacement effects
-  preset->quality.screenDisplacementEffects = distortionsUsed;
+  // Wall pools select their material and layer before gameplay becomes active.
+  // Keep this shared capability enabled for all configured effects; the renderer
+  // feature gates actual passes and intermediate color by the current scene.
+  preset->quality.screenDisplacementEffects = !GraphicsTweaks::isQuest1
+      && (wallQuality == 2 || GraphicsTweaks::Effective::MenuShockwaves()
+          || (GraphicsTweaks::Effective::GameShockwaves()
+              && GraphicsTweaks::Effective::NumShockwaves() > 0));
   
   // URP uses one sample for Off; the mod stores 1/2/4 for 2x/4x/8x.
-  const int samples = distortionsUsed ? 0 : getGraphicsTweaksConfig().AntiAliasing.GetValue() * 2;
+  const int samples = distortionsUsed ? 0 : GraphicsTweaks::Effective::AntiAliasing() * 2;
   preset->quality.antiAliasingLevel = samples == 0 ? 1 : samples;
 
   return GraphicsTweaks::PerformancePreset::customPreset;
@@ -226,10 +224,16 @@ MAKE_HOOK_MATCH(MainSystemInit_Init, &GlobalNamespace::MainSystemInit::Init,
 }
 
 namespace {
-// Low smoke uses the depthless shader variant; distortion still needs depth.
+// Walls and menu shockwaves only sample screen color. Gameplay shockwaves
+// use depth-aware distortion; high-quality smoke uses soft-particle depth.
 bool RequiresCameraDepth(const BeatSaber::Settings::Settings& settings) {
-  return (settings.quality.smokeGraphics && getGraphicsTweaksConfig().SmokeQuality.GetValue() > 1)
-      || settings.quality.screenDisplacementEffects;
+  const bool highQualitySmoke = settings.quality.smokeGraphics
+      && GraphicsTweaks::Effective::SmokeQuality() > 1;
+  const bool gameplayShockwaves = settings.quality.screenDisplacementEffects
+      && GraphicsTweaks::Effective::GameShockwaves()
+      && GraphicsTweaks::Effective::NumShockwaves() > 0
+      && GraphicsTweaks::VRRenderingParamsSetup::GetCurrentSceneType() == GlobalNamespace::SceneType::Game;
+  return highQualitySmoke || gameplayShockwaves;
 }
 
 void ApplyCameraDepth(GlobalNamespace::DepthTextureController* controller, bool needsDepth) {
@@ -279,17 +283,10 @@ MAKE_HOOK_MATCH(SettingsApplicatorSO_ApplyGraphicSettings,
   }
 
 
-  bool distortionsUsed =
-      getGraphicsTweaksConfig().WallQuality.GetValue() == 2 ||
-      getGraphicsTweaksConfig().MenuShockwaves.GetValue() ||
-      getGraphicsTweaksConfig().GameShockwaves.GetValue();
-
-  if (isQuest1) {
-    distortionsUsed = false;
-  }
+  const bool distortionsUsed = GraphicsTweaks::VRRenderingParamsSetup::UsesScreenDisplacement();
 
   UnityEngine::QualitySettings::set_antiAliasing(
-      distortionsUsed ? 0 : getGraphicsTweaksConfig().AntiAliasing.GetValue() * 2);
+      distortionsUsed ? 0 : GraphicsTweaks::Effective::AntiAliasing() * 2);
   GraphicsTweaks::ShaderReplacement::Apply();
 }
 
@@ -303,7 +300,7 @@ MAKE_HOOK_MATCH(ConditionalActivation_Awake,
   // Keep turning on saber burn marks area even if the game is in render state
   if (name == "SaberBurnMarksArea") {
     gameObject->SetActive(
-        getGraphicsTweaksConfig().Burnmarks.GetValue());
+        GraphicsTweaks::Effective::Burnmarks());
   }
 
   if (GraphicsTweaks::IsInRender()) {
@@ -314,12 +311,12 @@ MAKE_HOOK_MATCH(ConditionalActivation_Awake,
   if ((name == "FakeGlow0" || name == "FakeGlow1" ||
        name == "ObstacleFakeGlow")) {
     gameObject->SetActive(
-        !getGraphicsTweaksConfig().Bloom.GetValue());
+        !GraphicsTweaks::Effective::Bloom());
   }
 
   if (name == "BigSmokePS") {
     gameObject->SetActive(
-        getGraphicsTweaksConfig().SmokeQuality.GetValue() > 0);
+        GraphicsTweaks::Effective::SmokeQuality() > 0);
   }
 }
 
@@ -336,7 +333,7 @@ MAKE_HOOK_MATCH(SaberBurnmarkArea_LateUpdate,
   SaberBurnmarkArea_LateUpdate(self);
 
   // Prevent processing if burnmarks are disabled
-  bool isEnabled = getGraphicsTweaksConfig().Burnmarks.GetValue();
+  bool isEnabled = GraphicsTweaks::Effective::Burnmarks();
   if (!isEnabled) {return;}
 
   // The game's LateUpdate performs the fade/blit and updates the render material.
@@ -429,9 +426,10 @@ MAKE_HOOK_MATCH(GameplayCoreInstaller_InstallBindings,
     return;
   }
 
-  if (getGraphicsTweaksConfig().FpsCounter.GetValue()) {
-    UnityW<FPSCounterUIController> fpsCounterUIController = Object::Instantiate(
-        Resources::FindObjectsOfTypeAll<FPSCounterUIController *>()[0]);
+  if (GraphicsTweaks::Effective::FpsCounter()) {
+    auto controllers = Resources::FindObjectsOfTypeAll<FPSCounterUIController *>();
+    if (!controllers || !controllers.size() || !controllers[0]) return;
+    UnityW<FPSCounterUIController> fpsCounterUIController = Object::Instantiate(controllers[0]);
     if (fpsCounterUIController->____fpsCounter) {
       fpsCounterUIController->____fpsCounter->set_enabled(true);
     }
@@ -448,19 +446,7 @@ MAKE_HOOK_MATCH(MainFlowCoordinator_DidActivate,
   DEBUG("MainFlowCoordinator_DidActivate");
   GraphicsTweaks::ShaderReplacement::Apply();
 
-  // Do not load the FPS counter if it's not needed
-  if (getGraphicsTweaksConfig().FpsCounterAdvanced.GetValue() &&
-      !GraphicsTweaks::FPSCounter::counter) {
-    // Load the FPS counter
-    self->StartCoroutine(custom_types::Helpers::CoroutineHelper::New(
-        GraphicsTweaks::FPSCounter::LoadBund()));
-  }
-
-  // If the FPS counter is loaded, set its active state
-  if (GraphicsTweaks::FPSCounter::counter) {
-    GraphicsTweaks::FPSCounter::counter->SetActive(
-        getGraphicsTweaksConfig().FpsCounterAdvanced.GetValue());
-  }
+  GraphicsTweaks::FPSCounter::UpdateCounter();
 }
 
 // Called later on in the game loading - a good time to install function hooks
@@ -501,6 +487,7 @@ GT_EXPORT_FUNC void load() {
   INSTALL_HOOK(Logger, SaberBurnmarkArea_LateUpdate);
 
   GraphicsTweaks::Hooks::VRRenderingParamsSetup();
+  GraphicsTweaks::Hooks::ScreenDisplacement();
   GraphicsTweaks::Hooks::GraphyFps();
   GraphicsTweaks::ShaderReplacement::InstallHooks();
 
