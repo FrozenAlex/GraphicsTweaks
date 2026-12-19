@@ -1,4 +1,6 @@
 #include "RestoredBloom/ShaderReplacement.hpp"
+#include "GlobalNamespace/BeatmapObjectSpawnController.hpp"
+#include "beatsaber-hook/hooking.hpp"
 #include "RestoredBloom/UIShaderDiagnostics.hpp"
 #ifdef GRAPHICSTWEAKS_SHADER_DIAGNOSTICS
 #include "RestoredBloom/GlowWallShaderCoverage.hpp"
@@ -172,6 +174,13 @@ namespace {
         // Apply uses the current toggle, including changes made while loading.
         Apply();
     }
+
+    // Chroma creates custom materials at the end of the spawn controller's
+    // first frame, after sceneLoaded. Scan once on the following frame.
+    custom_types::Helpers::Coroutine ApplyAfterEnvironmentSetup() {
+        co_yield nullptr;
+        if (Effective::ExperimentalBloomShaders()) Apply();
+    }
 }
 
 void Apply() {
@@ -238,7 +247,16 @@ void Apply() {
     }
 }
 
+MAKE_HOOK_MATCH(SpawnController_Start, &GlobalNamespace::BeatmapObjectSpawnController::Start,
+                void, GlobalNamespace::BeatmapObjectSpawnController* self) {
+    SpawnController_Start(self);
+    if (Effective::ExperimentalBloomShaders()) {
+        self->StartCoroutine(custom_types::Helpers::CoroutineHelper::New(ApplyAfterEnvironmentSetup()));
+    }
+}
+
 void InstallHooks() {
+    INSTALL_HOOK(Logger, SpawnController_Start);
     using namespace UnityEngine::SceneManagement;
     using Listener = UnityEngine::Events::UnityAction_2<Scene, LoadSceneMode>;
     SceneManager::add_sceneLoaded(custom_types::MakeDelegate<Listener*>(
