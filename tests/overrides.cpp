@@ -1,3 +1,4 @@
+#include "ConditionalVisibility.hpp"
 #include "OverrideLayers.hpp"
 #include <cassert>
 #include <limits>
@@ -31,4 +32,32 @@ int main() {
     assert(layers.clear(b) == Status::UnknownHandle);
     assert(set(b, {{Field::Mirror, 0}}) == Status::UnknownHandle);
     assert(layers.clear(a) == Status::Ok && mirror() == preference);
+
+    // Exercise replacement and clear with a lower layer still present.
+    a = b = 0;
+    auto visibility = [&] {
+        return GraphicsTweaks::ConditionalVisibility{
+            !layers.get(Field::Bloom, false), layers.get(Field::SmokeQuality, 1) > 0,
+            layers.get(Field::Burnmarks, true)};
+    };
+    const auto initial = visibility();
+    assert(!initial.ForObject("Other"));
+    assert(set(a, {{Field::BloomQuality, 2}, {Field::SmokeQuality, 0},
+                   {Field::Burnmarks, 0}, {Field::ExperimentalBloomShaders, 0}}) == Status::Ok);
+    const auto hidden = visibility();
+    for (auto name : {"FakeGlow0", "FakeGlow1", "ObstacleFakeGlow", "BigSmokePS", "SaberBurnMarksArea"}) {
+        assert(initial.ForObject(name) == true);
+        assert(hidden.ForObject(name) == false);
+    }
+    assert(set(b, {{Field::Bloom, 0}, {Field::SmokeQuality, 2},
+                   {Field::ExperimentalBloomShaders, 1}}) == Status::Ok);
+    assert(visibility().ForObject("FakeGlow0") == true);
+    assert(visibility().ForObject("BigSmokePS") == true);
+    assert(visibility().ForObject("SaberBurnMarksArea") == false);
+    assert(layers.get(Field::ExperimentalBloomShaders, false));
+    assert(layers.clear(b) == Status::Ok && visibility() == hidden);
+    assert(!layers.get(Field::ExperimentalBloomShaders, true));
+    assert(set(a, {{Field::Mirror, 0}}) == Status::Ok);
+    assert(visibility() == initial && layers.get(Field::ExperimentalBloomShaders, true));
+    assert(layers.clear(a) == Status::Ok && visibility() == initial);
 }

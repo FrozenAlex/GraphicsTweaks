@@ -47,8 +47,10 @@ Changes are rejected during replay rendering. Retry a failed clear when ready.
 uses 0, 1, 2 or 4 (off, 2x, 4x or 8x). Distortion disables MSAA while active.
 Refresh rates must be offered by the device preset or -1 for automatic.
 Bloom and BloomQuality are linked. Quality 0 disables bloom and 1 or 2 enables
-the game effect. Set scene-dependent options such as walls, smoke and the
-basic FPS counter before starting a level. `GT_GetStateV1` returns requested
+the game effect. Changes to bloom, smoke and burn marks update existing
+conditional objects. Experimental bloom shader overrides update loaded
+materials immediately once the shader bundles are available. Set walls and
+the basic FPS counter before starting a level. `GT_GetStateV1` returns requested
 values, which may differ from hardware readback.
 
 ## Package verification

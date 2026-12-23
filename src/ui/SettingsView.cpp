@@ -7,7 +7,7 @@
 #include "UnityEngine/Resources.hpp"
 #include "UnityEngine/Color.hpp"
 #include "GlobalNamespace/OVRPlugin.hpp"
-#include "GlobalNamespace/ConditionalActivation.hpp"
+#include "ConditionalVisibility.hpp"
 #include "GlobalNamespace/ShockwaveEffect.hpp"
 #include "GlobalNamespace/MenuShockwave.hpp"
 #include "bsml/BSML/MainThreadScheduler.hpp"
@@ -276,6 +276,7 @@ StringW GraphicsTweaks::UI::SettingsView::get_bloomQualityValue() {
     return "Off";
 }
 void GraphicsTweaks::UI::SettingsView::set_bloomQualityValue(StringW value) {
+    const auto previous = ConditionalVisibility::Current();
     if(value == "Off") {
         getGraphicsTweaksConfig().Bloom.SetValue(false, instantlySave);
         getGraphicsTweaksConfig().BloomQuality.SetValue(0, instantlySave);
@@ -286,11 +287,7 @@ void GraphicsTweaks::UI::SettingsView::set_bloomQualityValue(StringW value) {
 
     GraphicsTweaks::PerformancePreset::ApplySettings();
     GraphicsTweaks::VRRenderingParamsSetup::Reload();
-
-    auto conditionalActivations = UnityEngine::Resources::FindObjectsOfTypeAll<GlobalNamespace::ConditionalActivation*>();
-    for (auto & conditionalActivation : conditionalActivations) {
-        conditionalActivation->Awake();
-    }
+    previous.RefreshChanges();
 }
 
 // smokeQualityValue
@@ -305,6 +302,7 @@ StringW GraphicsTweaks::UI::SettingsView::get_smokeQualityValue() {
     return "Off";
 }
 void GraphicsTweaks::UI::SettingsView::set_smokeQualityValue(StringW value) {
+    const auto previous = ConditionalVisibility::Current();
     if(value == "Off") {
         getGraphicsTweaksConfig().SmokeQuality.SetValue(0, instantlySave);
     } else if(value == "Low") {
@@ -315,11 +313,7 @@ void GraphicsTweaks::UI::SettingsView::set_smokeQualityValue(StringW value) {
 
     GraphicsTweaks::PerformancePreset::ApplySettings();
     GraphicsTweaks::VRRenderingParamsSetup::Reload();
-    
-    auto conditionalActivations = UnityEngine::Resources::FindObjectsOfTypeAll<GlobalNamespace::ConditionalActivation*>();
-    for (auto & conditionalActivation : conditionalActivations) {
-        conditionalActivation->Awake();
-    }
+    previous.RefreshChanges();
 }
 
 // wallQualityValue
@@ -449,9 +443,11 @@ bool GraphicsTweaks::UI::SettingsView::get_burnMarksValue() {
     return getGraphicsTweaksConfig().Burnmarks.GetValue();
 }
 void GraphicsTweaks::UI::SettingsView::set_burnMarksValue(bool value) {
+    const auto previous = ConditionalVisibility::Current();
     getGraphicsTweaksConfig().Burnmarks.SetValue(value, instantlySave);
     GraphicsTweaks::PerformancePreset::ApplySettings();
     GraphicsTweaks::VRRenderingParamsSetup::Reload();
+    previous.RefreshChanges();
 }
 
 StringW GraphicsTweaks::UI::SettingsView::get_gpuPerfLevelValue() {

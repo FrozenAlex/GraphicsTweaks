@@ -50,6 +50,7 @@
 #include "GlobalNamespace/SettingsApplicatorSO.hpp"
 #include "BeatSaber/Settings/QualitySettings.hpp"
 #include "Effective.hpp"
+#include "ConditionalVisibility.hpp"
 #include "FPSCounter.hpp"
 #include "RestoredBloom/ShaderReplacement.hpp"
 
@@ -289,34 +290,32 @@ MAKE_HOOK_MATCH(SettingsApplicatorSO_ApplyGraphicSettings,
   GraphicsTweaks::ShaderReplacement::Apply();
 }
 
-// Enable or disable shockwaves
+ConditionalVisibility ConditionalVisibility::Current() {
+  return {!Effective::Bloom(), Effective::SmokeQuality() > 0, Effective::Burnmarks()};
+}
+
+void ConditionalVisibility::RefreshChanges() const {
+  const auto current = Current();
+  if (current == *this || GraphicsTweaks::IsInRender()) return;
+
+  // Include disabled scene objects so a later override can turn them back on.
+  using GlobalNamespace::ConditionalActivation;
+  for (UnityW<ConditionalActivation> activation : UnityEngine::Object::FindObjectsOfType<ConditionalActivation*>(true)) {
+    if (!activation) continue;
+    auto object = activation->get_gameObject();
+    std::string name = object->get_name();
+    auto active = current.ForObject(name);
+    if (active && active != ForObject(name)) object->SetActive(*active);
+  }
+}
+
 MAKE_HOOK_MATCH(ConditionalActivation_Awake,
                 &GlobalNamespace::ConditionalActivation::Awake, void,
                 GlobalNamespace::ConditionalActivation *self) {
-  auto gameObject = self->get_gameObject();
-  std::string name = gameObject->get_name();
-
-  // Keep turning on saber burn marks area even if the game is in render state
-  if (name == "SaberBurnMarksArea") {
-    gameObject->SetActive(
-        GraphicsTweaks::Effective::Burnmarks());
-  }
-
-  if (GraphicsTweaks::IsInRender()) {
-    INFO("Skipping ConditionalActivation_Awake because we are in render state.");
-    return;
-  }
-  // Disable fake glow
-  if ((name == "FakeGlow0" || name == "FakeGlow1" ||
-       name == "ObstacleFakeGlow")) {
-    gameObject->SetActive(
-        !GraphicsTweaks::Effective::Bloom());
-  }
-
-  if (name == "BigSmokePS") {
-    gameObject->SetActive(
-        GraphicsTweaks::Effective::SmokeQuality() > 0);
-  }
+  auto object = self->get_gameObject();
+  std::string name = object->get_name();
+  if (name != "SaberBurnMarksArea" && GraphicsTweaks::IsInRender()) return;
+  if (auto active = ConditionalVisibility::Current().ForObject(name)) object->SetActive(*active);
 }
 
 // BURNMARK STUFF ////

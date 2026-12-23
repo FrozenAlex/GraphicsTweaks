@@ -1,3 +1,4 @@
+#include "ConditionalVisibility.hpp"
 #include "Effective.hpp"
 #include "FPSCounter.hpp"
 #include "PlatformDetector.hpp"
@@ -13,10 +14,15 @@ Status ready() {
     return Status::Ok;
 }
 
-Status apply(Status status) {
+Status apply(auto update) {
+    // Replacing or clearing a layer can reveal values absent from the new patch.
+    const auto previous = ConditionalVisibility::Current();
+    const auto status = update();
     if (status == Status::Ok) {
         VRRenderingParamsSetup::Reload();
+        // The ApplyGraphicSettings hook also reapplies shader replacements.
         PerformancePreset::ApplySettings();
+        previous.RefreshChanges();
         FPSCounter::UpdateCounter();
     }
     return status;
@@ -59,12 +65,12 @@ Status GT_SetOverridesV1(Handle* handle, const Override* values, std::uint32_t s
     if (!handle || !values || !size || size > count) return Status::InvalidArgument;
     if (auto status = ready(); status != Status::Ok) return status;
     if (IsInRender()) return Status::Rendering;
-    return apply(Effective::layers.set(*handle, {values, size}, predefinedRefreshRates));
+    return apply([&] { return Effective::layers.set(*handle, {values, size}, predefinedRefreshRates); });
 }
 
 Status GT_ClearOverridesV1(Handle handle) {
     if (auto status = ready(); status != Status::Ok) return status;
     if (IsInRender()) return Status::Rendering;
-    return apply(Effective::layers.clear(handle));
+    return apply([&] { return Effective::layers.clear(handle); });
 }
 }
