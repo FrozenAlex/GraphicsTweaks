@@ -1,4 +1,5 @@
 #include "PlatformDetector.hpp"
+#include "GlobalNamespace/OVRPlugin.hpp"
 #include <sys/system_properties.h>
 #include "logging.hpp"
 #include <string>
@@ -13,6 +14,13 @@ namespace GraphicsTweaks {
     std::string brand = "Unknown";
     std::vector<float> predefinedRefreshRates;
     
+    std::vector<float> GetAvailableRefreshRates() {
+        if (!predefinedRefreshRates.empty()) return predefinedRefreshRates;
+        auto rates = GlobalNamespace::OVRPlugin::get_systemDisplayFrequenciesAvailable();
+        if (!rates || !rates.size()) return {};
+        return {rates.begin(), rates.end()};
+    }
+
     void DetectPlatform() {
         if (checkedPlatform) {
             return;

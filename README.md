@@ -45,7 +45,8 @@ Changes are rejected during replay rendering. Retry a failed clear when ready.
 
 `fields` lists all keys, types and ranges. Booleans use 0 or 1. Anti-aliasing
 uses 0, 1, 2 or 4 (off, 2x, 4x or 8x). Distortion disables MSAA while active.
-Refresh rates must be offered by the device preset or -1 for automatic.
+Refresh rates use the same list as the settings menu. Unrecognized headsets
+use the rates reported by the runtime. Use -1 for automatic selection.
 Bloom and BloomQuality are linked. Quality 0 disables bloom and 1 or 2 enables
 the game effect. Changes to bloom, smoke and burn marks update existing
 conditional objects. Experimental bloom shader overrides update loaded

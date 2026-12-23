@@ -33,6 +33,17 @@ int main() {
     assert(set(b, {{Field::Mirror, 0}}) == Status::UnknownHandle);
     assert(layers.clear(a) == Status::Ok && mirror() == preference);
 
+    // Without an advertised rate list only automatic selection is valid.
+    Handle display{};
+    const Override explicitRates[] = {{Field::MenuRefreshRate, 72}, {Field::GameRefreshRate, 90}};
+    const Override automatic[] = {{Field::MenuRefreshRate, -1}, {Field::GameRefreshRate, -1}};
+    assert(layers.set(display, explicitRates, {}) == Status::InvalidArgument && display == 0);
+    assert(layers.set(display, automatic, {}) == Status::Ok);
+    assert(layers.set(display, explicitRates, rates) == Status::Ok);
+    assert(layers.set(display, explicitRates, {rates, 1}) == Status::InvalidArgument);
+    assert(layers.get(Field::MenuRefreshRate, -1) == 72 && layers.get(Field::GameRefreshRate, -1) == 90);
+    assert(layers.clear(display) == Status::Ok);
+
     // Exercise replacement and clear with a lower layer still present.
     a = b = 0;
     auto visibility = [&] {

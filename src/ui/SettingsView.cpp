@@ -1,17 +1,14 @@
 #include "UI/SettingsView.hpp"
 #include "assets.hpp"
 #include "logging.hpp"
-#include "GlobalNamespace/OVRPlugin.hpp"
 #include "bsml/BSML.hpp"
 #include "bsml/BSML/Components/Backgroundable.hpp"
 #include "UnityEngine/Resources.hpp"
 #include "UnityEngine/Color.hpp"
-#include "GlobalNamespace/OVRPlugin.hpp"
 #include "ConditionalVisibility.hpp"
 #include "GlobalNamespace/ShockwaveEffect.hpp"
 #include "GlobalNamespace/MenuShockwave.hpp"
 #include "bsml/BSML/MainThreadScheduler.hpp"
-#include "GlobalNamespace/OVRPlugin.hpp"
 #include "GraphicsTweaksConfig.hpp"
 #include "main.hpp"
 #include "FPSCounter.hpp"
@@ -47,17 +44,9 @@ void GraphicsTweaks::UI::SettingsView::DidActivate(bool firstActivation, bool ad
     systemDisplayFrequenciesAvailableValues = ListW<float>::New();
     systemDisplayFrequenciesAvailableLabels = ListW<StringW>::New();
 
-    if (!predefinedRefreshRates.empty()) {
-        for (const auto refreshRate : predefinedRefreshRates) {
-            systemDisplayFrequenciesAvailableValues->Add(refreshRate);
-            systemDisplayFrequenciesAvailableLabels->Add(fmt::format("{}", refreshRate));
-        }
-    } else {
-        auto frequencies = GlobalNamespace::OVRPlugin::get_systemDisplayFrequenciesAvailable();
-        for (const auto refreshRate : frequencies) {
-            systemDisplayFrequenciesAvailableValues->Add(refreshRate);
-            systemDisplayFrequenciesAvailableLabels->Add(fmt::format("{}", refreshRate));
-        }
+    for (float refreshRate : GetAvailableRefreshRates()) {
+        systemDisplayFrequenciesAvailableValues->Add(refreshRate);
+        systemDisplayFrequenciesAvailableLabels->Add(fmt::format("{}", refreshRate));
     }
 
     wallQualityOptionsLabels = ListW<StringW>::New();

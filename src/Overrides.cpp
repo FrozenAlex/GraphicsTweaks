@@ -65,7 +65,7 @@ Status GT_SetOverridesV1(Handle* handle, const Override* values, std::uint32_t s
     if (!handle || !values || !size || size > count) return Status::InvalidArgument;
     if (auto status = ready(); status != Status::Ok) return status;
     if (IsInRender()) return Status::Rendering;
-    return apply([&] { return Effective::layers.set(*handle, {values, size}, predefinedRefreshRates); });
+    return apply([&] { return Effective::layers.set(*handle, {values, size}, GetAvailableRefreshRates()); });
 }
 
 Status GT_ClearOverridesV1(Handle handle) {
