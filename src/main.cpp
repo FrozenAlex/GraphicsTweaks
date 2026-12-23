@@ -4,7 +4,6 @@
 #include "GlobalNamespace/ConditionalActivation.hpp"
 #include "GlobalNamespace/ConditionalMaterialSwitcher.hpp"
 #include "GlobalNamespace/DepthTextureController.hpp"
-#include "GlobalNamespace/FPSCounter.hpp"
 #include "GlobalNamespace/FPSCounterUIController.hpp"
 #include "GlobalNamespace/FakeMirrorObjectsInstaller.hpp"
 #include "GlobalNamespace/GameplayCoreInstaller.hpp"
@@ -429,10 +428,9 @@ MAKE_HOOK_MATCH(GameplayCoreInstaller_InstallBindings,
   if (GraphicsTweaks::Effective::FpsCounter()) {
     auto controllers = Resources::FindObjectsOfTypeAll<FPSCounterUIController *>();
     if (!controllers || !controllers.size() || !controllers[0]) return;
-    UnityW<FPSCounterUIController> fpsCounterUIController = Object::Instantiate(controllers[0]);
-    if (fpsCounterUIController->____fpsCounter) {
-      fpsCounterUIController->____fpsCounter->set_enabled(true);
-    }
+    // Start waits on the injected GameScenesManager before enabling the counter.
+    auto controller = Object::Instantiate(controllers[0]);
+    self->get_Container()->QueueForInject(controller);
   }
 }
 
