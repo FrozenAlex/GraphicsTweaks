@@ -12,12 +12,12 @@ if ($help) {
     exit 0
 }
 
-& qpm qmod manifest --offline
+& qpm2 qmod manifest --offline
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 if ($qmodName) {
-    & qpm qmod zip --offline --skip_build ($qmodName + '.qmod')
+    & qpm2 qmod zip --offline --skip_build ($qmodName + '.qmod')
 } else {
-    & qpm qmod zip --offline --skip_build
+    & qpm2 qmod zip --offline --skip_build
 }
 exit $LASTEXITCODE

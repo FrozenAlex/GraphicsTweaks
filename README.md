@@ -1,13 +1,114 @@
 # GraphicsTweaks
 
-Use `qpm-rust s build` to build
-Same goes for `qpm-rust s copy` and `qpm-rust s qmod`
+Beat Saber `1.47.0_38915` on Quest. With QPM2 and NDK 30 installed,
+run `qpm2 restore` and `qpm2 s qmod` to build `GraphicsTweaks.qmod`.
+Use `qpm2 qpkg --no-build graphicstweaks.qpkg --offline` to package the
+public header and matching ARM64 library.
 
-## Hot Reloading
+## Temporary graphics overrides
 
-To enable hot reloading, you need to uncomment `add_compile_options(-DHotReload)` in `CMakeLists.txt` and build again.
+Add a direct dependency to your `qpm2.json` and run `qpm2 restore`.
+Before the registry release, install the matching QPKG in the consumer's cache
+with `qpm2 install --path /path/to/graphicstweaks.qpkg`.
 
-To automatically copy the templates to quest you need to run `npm install` in the project folder and then `npm run watch` to start the watcher, it will automatically copy the bsml files to the quest when they change and the mod will reload them every 0.5s.
+```json
+{
+  "dependencies": {
+    "graphicstweaks": { "versionRange": "^0.2.1", "qmod": "required" }
+  }
+}
+```
+
+Use the generated toolchain to link `libgraphicstweaks.so` and include
+[the public header](shared/Overrides.hpp).
+Call on the Unity main thread after settings initialization. Check the returned
+status before using the output or releasing a handle.
+
+```cpp
+#include <graphicstweaks/Overrides.hpp>
+namespace GT = GraphicsTweaks::API;
+GT::Handle handle = 0;
+GT::Override patch[] = {{GT::Field::GameResolution, 0.85}, {GT::Field::Bloom, 1}};
+if (GT::GT_SetOverridesV1(&handle, patch, 2) == GT::Status::Ok) {
+    GT::Snapshot current{};
+    GT::GT_GetStateV1(&current);
+    // Keep handle for as long as these overrides are needed.
+    if (GT::GT_ClearOverridesV1(handle) == GT::Status::Ok) handle = 0;
+}
+```
+
+A zero handle creates a layer. Reusing a handle replaces that layer in full.
+The latest successful layer wins per setting. Clearing it reveals previous
+layers or the current player preference, including edits made while overridden.
+Layers last until cleared or process exit. The menu edits saved preferences.
+Changes are rejected during replay rendering. Retry a failed clear when ready.
+
+`fields` lists all keys, types and ranges. Booleans use 0 or 1. Anti-aliasing
+uses 0, 1, 2 or 4 (off, 2x, 4x or 8x). Distortion disables MSAA while active.
+Refresh rates use the same list as the settings menu. Unrecognized headsets
+use the rates reported by the runtime. Use -1 for automatic selection.
+Bloom and BloomQuality are linked. Quality 0 disables bloom and 1 or 2 enables
+the game effect. Changes to bloom, smoke and burn marks update existing
+conditional objects. Experimental bloom shader overrides update loaded
+materials immediately once the shader bundles are available. Set walls and
+the basic FPS counter before starting a level. `GT_GetStateV1` returns requested
+values, which may differ from hardware readback.
+
+## Package verification
+
+Run `python tests/consumer.py graphicstweaks.qpkg` after packaging. This uses an
+isolated cache to install the archive, restore its dependencies, compile a
+separate ARM64 library, and verify the required dependency in its QMOD.
+The release tag and `qmod.downloadUrl` must match the package version.
+Publish the GitHub release containing `GraphicsTweaks.qmod` and
+`graphicstweaks.qpkg` before registering the public QPKG URL with QPM2.
+
+## Rendering and FPS
+
+The advanced FPS overlay has an editable Unity project in
+[`GraphyBundle/`](GraphyBundle/). Open it in Unity
+6000.3.19f1 with Android Build Support, edit `Assets/[Graphy] VR.prefab`, and
+use **GraphicsTweaks > Build Android FPS bundle**. The output is
+`GraphyBundle/Build/Android/fpscounter.bund`; copy it to `assets/fpscounter.bund`
+before building the mod. The bundle uses the game's existing Graphy runtime.
+Beat Saber's bloom treats framebuffer alpha as glow, so the overlay's text and
+panels use `Graphy/Shaders/UINoGlow.shader` and the graph shaders blend alpha
+like the game's `UINoGlow` UI. The build applies these materials and rejects
+any overlay graphic with a glowing shader.
+Assets are compiled with `#embed` using `cmake/assets.cmake`, copied from BSS.
+The FPS bundle loads directly from those bytes when Unity exposes
+`LoadFromMemoryAsync_Internal_Injected`. If that function is unavailable, GraphicsTweaks
+writes the embedded bundle atomically to the app cache and loads it with
+`AssetBundle.LoadFromFileAsync`.
+
+GraphicsTweaks uses the game's current burn-mark renderer. Camera depth is
+updated when smoke or distortion settings change. High-quality smoke requests a
+depth texture, as do depth-aware gameplay shockwaves while in a game scene.
+Low smoke, distorted walls, and menu shockwaves do not request a depth texture.
+Distortion separately requests an intermediate color target for the URP screen
+grab only while distortion is enabled in the active scene: Menu Shockwaves in
+menus, or distorted walls/gameplay shockwaves in gameplay. Gameplay shockwaves
+with zero particles do not request color or depth. Disabling the active effects
+clears the intermediate-color request and skips their render passes. The shared
+screen-displacement setting stays enabled for configured effects so wall pools
+can initialize the correct material and render layer before gameplay starts.
+Its depth-update pass only runs when the camera or another render pass needs
+sampled depth. The offscreen color target and screen copy still have a
+performance cost.
+
+Restored bloom shader code lives in `src/RestoredBloom/` and
+`include/RestoredBloom/`, with its 14 bundles in `assets/`. The advanced settings
+toggle enables the replacements; Bloom must also be on. Bundles are embedded
+and loaded asynchronously using the same loader as the FPS overlay.
+Normal builds only log failures. Configure
+with `-DGRAPHICSTWEAKS_SHADER_DIAGNOSTICS=ON` to log shader loads, every replaced
+material and keyword coverage (`include/RestoredBloom/GlowWallShaderCoverage.hpp`,
+compiled only in that mode). Optional GPU diagnostics remain off unless
+`GRAPHICSTWEAKS_SHADER_GPU_CHECK` is enabled at build time.
+The sibling `ShaderDecomp/` pipeline regenerates the bundles and
+`include/RestoredBloom/GlowWallShaderCoverage.hpp`. The 1.47 bundles update SimpleLit,
+CustomParticles, ParametricSprite and SaberBlade. Variants without a proven
+PC reference retain their original programs.
 
 ## Credits
 

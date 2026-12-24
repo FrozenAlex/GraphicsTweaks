@@ -1,14 +1,14 @@
 #include "UI/GraphicsTweaksFlowCoordinator.hpp"
 
-#include "bsml/shared/Helpers/creation.hpp"
-#include "bsml/shared/Helpers/getters.hpp"
+#include "bsml/Helpers/creation.hpp"
+#include "bsml/Helpers/getters.hpp"
 #include "logging.hpp"
 
 #include "GlobalNamespace/MenuTransitionsHelper.hpp"
 #include "UnityEngine/Resources.hpp"
-#include "bsml/shared/BSML/ViewControllers/HotReloadViewController.hpp"
+#include "bsml/BSML/ViewControllers/HotReloadViewController.hpp"
 #include "GraphicsTweaksConfig.hpp"
-#include "bsml/shared/BSML/MainThreadScheduler.hpp"
+#include "bsml/BSML/MainThreadScheduler.hpp"
 DEFINE_TYPE(GraphicsTweaks::UI, GraphicsTweaksFlowCoordinator);
 
 void GraphicsTweaks::UI::GraphicsTweaksFlowCoordinator::Awake() {
@@ -39,7 +39,7 @@ void GraphicsTweaks::UI::GraphicsTweaksFlowCoordinator::BackButtonWasPressed(HMU
 void GraphicsTweaks::UI::GraphicsTweaksFlowCoordinator::Close(bool immediately){
     // Do nothing if there's no parent flow coordinator (in multiplayer if you never called it it crashed)
     
-    BSML::MainThreadScheduler::ScheduleAfterTime(1.0f,[this]() {
+    BSML::MainThreadScheduler::ScheduleAfterTime(1.0f,[]() {
         INFO("Saving GraphicsTweaks config...");
         getGraphicsTweaksConfig().Save();
     });
