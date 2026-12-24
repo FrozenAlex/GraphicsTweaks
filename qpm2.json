@@ -39,7 +39,7 @@
   },
   "dependencies": {
     "beatsaber-hook": {
-      "versionRange": "^10.0.0",
+      "versionRange": "^10.1.0",
       "qmod": "required"
     },
     "bs-cordl": {
@@ -47,19 +47,19 @@
       "qmod": "none"
     },
     "bsml": {
-      "versionRange": "^0.7.0",
+      "versionRange": "^0.7.1",
       "qmod": "required"
     },
     "custom-types": {
-      "versionRange": "^1.1.0",
+      "versionRange": "^1.1.1",
       "qmod": "required"
     },
     "flamingo": {
-      "versionRange": "^1.3.3",
+      "versionRange": "^1.3.4",
       "qmod": "required"
     },
     "paper2_scotland2": {
-      "versionRange": "^4.8.1",
+      "versionRange": "^4.9.0",
       "qmod": "required"
     },
     "reflectcpp": {
@@ -69,11 +69,15 @@
   },
   "devDependencies": {
     "config-utils": {
-      "versionRange": "^3.2.0",
+      "versionRange": "^3.2.1",
       "qmod": "none"
     },
     "scotland2": {
-      "versionRange": "^0.1.10",
+      "versionRange": "^0.2.0",
+      "qmod": "none"
+    },
+    "conditional-dependencies": {
+      "versionRange": "^0.3.1",
       "qmod": "none"
     }
   },

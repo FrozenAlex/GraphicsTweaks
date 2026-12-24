@@ -41,7 +41,7 @@ endif()
 
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS src/*.cpp src/*.c)
 add_library(${COMPILE_ID} SHARED ${sources})
-target_include_directories(${COMPILE_ID} PRIVATE . src include)
+target_include_directories(${COMPILE_ID} PRIVATE . src include shared)
 target_compile_definitions(${COMPILE_ID} PRIVATE
     MOD_ID="${COMPILE_ID}" VERSION="${MOD_VERSION}" GIT_COMMIT=0x${GIT_COMMIT})
 target_compile_options(${COMPILE_ID} PRIVATE -frtti -fexceptions -fvisibility=hidden)
@@ -49,14 +49,6 @@ target_link_options(${COMPILE_ID} PRIVATE -Wl,--exclude-libs,ALL -Wl,--no-undefi
 target_link_libraries(${COMPILE_ID} PRIVATE log z)
 qpm_apply_toolchain(${COMPILE_ID})
 
-# ConditionalDependencies has no published QPM2 package yet. Use just its Replay lookup headers.
-include(FetchContent)
-FetchContent_Declare(conddeps
-    URL https://codeload.github.com/bsq-ports/ConditionalDependencies/tar.gz/34e27295bdac7e873b656882fa9e6bddea518e2c
-    URL_HASH SHA256=7276ee1053d7e547d2a939fc2fe5a14419d778392c2407589b6384663a5e6879
-    SOURCE_SUBDIR shared)
-FetchContent_MakeAvailable(conddeps)
-target_include_directories(${COMPILE_ID} PRIVATE "${conddeps_SOURCE_DIR}" shared)
 include(cmake/assets.cmake)
 generate_assets("${CMAKE_CURRENT_SOURCE_DIR}/assets" "${CMAKE_CURRENT_SOURCE_DIR}/include/assets.hpp")
 
