@@ -1,22 +1,19 @@
 #include "UI/SettingsView.hpp"
 #include "assets.hpp"
 #include "logging.hpp"
-#include "GlobalNamespace/OVRPlugin.hpp"
-#include "bsml/shared/BSML.hpp"
-#include "bsml/shared/BSML/Components/Backgroundable.hpp"
+#include "bsml/BSML.hpp"
+#include "bsml/BSML/Components/Backgroundable.hpp"
 #include "UnityEngine/Resources.hpp"
 #include "UnityEngine/Color.hpp"
-#include "GlobalNamespace/OVRPlugin.hpp"
-#include "GlobalNamespace/ConditionalActivation.hpp"
+#include "ConditionalVisibility.hpp"
 #include "GlobalNamespace/ShockwaveEffect.hpp"
 #include "GlobalNamespace/MenuShockwave.hpp"
-#include "bsml/shared/BSML/MainThreadScheduler.hpp"
-#include "GlobalNamespace/OVRPlugin.hpp"
+#include "bsml/BSML/MainThreadScheduler.hpp"
 #include "GraphicsTweaksConfig.hpp"
 #include "main.hpp"
 #include "FPSCounter.hpp"
-#include "bsml/shared/BSML/SharedCoroutineStarter.hpp"
-#include "bsml/shared/BSML-Lite/Creation/Text.hpp"
+#include "bsml/BSML/SharedCoroutineStarter.hpp"
+#include "bsml/BSML-Lite/Creation/Text.hpp"
 #include "TMPro/TextMeshProUGUI.hpp"
 #include "UI/Formatters.hpp"
 #include "GlobalNamespace/OVRManager.hpp"
@@ -47,17 +44,9 @@ void GraphicsTweaks::UI::SettingsView::DidActivate(bool firstActivation, bool ad
     systemDisplayFrequenciesAvailableValues = ListW<float>::New();
     systemDisplayFrequenciesAvailableLabels = ListW<StringW>::New();
 
-    if (!predefinedRefreshRates.empty()) {
-        for (const auto refreshRate : predefinedRefreshRates) {
-            systemDisplayFrequenciesAvailableValues->Add(refreshRate);
-            systemDisplayFrequenciesAvailableLabels->Add(fmt::format("{}", refreshRate));
-        }
-    } else {
-        auto frequencies = GlobalNamespace::OVRPlugin::get_systemDisplayFrequenciesAvailable();
-        for (const auto refreshRate : frequencies) {
-            systemDisplayFrequenciesAvailableValues->Add(refreshRate);
-            systemDisplayFrequenciesAvailableLabels->Add(fmt::format("{}", refreshRate));
-        }
+    for (float refreshRate : GetAvailableRefreshRates()) {
+        systemDisplayFrequenciesAvailableValues->Add(refreshRate);
+        systemDisplayFrequenciesAvailableLabels->Add(fmt::format("{}", refreshRate));
     }
 
     wallQualityOptionsLabels = ListW<StringW>::New();
@@ -276,6 +265,7 @@ StringW GraphicsTweaks::UI::SettingsView::get_bloomQualityValue() {
     return "Off";
 }
 void GraphicsTweaks::UI::SettingsView::set_bloomQualityValue(StringW value) {
+    const auto previous = ConditionalVisibility::Current();
     if(value == "Off") {
         getGraphicsTweaksConfig().Bloom.SetValue(false, instantlySave);
         getGraphicsTweaksConfig().BloomQuality.SetValue(0, instantlySave);
@@ -286,11 +276,7 @@ void GraphicsTweaks::UI::SettingsView::set_bloomQualityValue(StringW value) {
 
     GraphicsTweaks::PerformancePreset::ApplySettings();
     GraphicsTweaks::VRRenderingParamsSetup::Reload();
-
-    auto conditionalActivations = UnityEngine::Resources::FindObjectsOfTypeAll<GlobalNamespace::ConditionalActivation*>();
-    for (auto & conditionalActivation : conditionalActivations) {
-        conditionalActivation->Awake();
-    }
+    previous.RefreshChanges();
 }
 
 // smokeQualityValue
@@ -305,6 +291,7 @@ StringW GraphicsTweaks::UI::SettingsView::get_smokeQualityValue() {
     return "Off";
 }
 void GraphicsTweaks::UI::SettingsView::set_smokeQualityValue(StringW value) {
+    const auto previous = ConditionalVisibility::Current();
     if(value == "Off") {
         getGraphicsTweaksConfig().SmokeQuality.SetValue(0, instantlySave);
     } else if(value == "Low") {
@@ -315,11 +302,7 @@ void GraphicsTweaks::UI::SettingsView::set_smokeQualityValue(StringW value) {
 
     GraphicsTweaks::PerformancePreset::ApplySettings();
     GraphicsTweaks::VRRenderingParamsSetup::Reload();
-    
-    auto conditionalActivations = UnityEngine::Resources::FindObjectsOfTypeAll<GlobalNamespace::ConditionalActivation*>();
-    for (auto & conditionalActivation : conditionalActivations) {
-        conditionalActivation->Awake();
-    }
+    previous.RefreshChanges();
 }
 
 // wallQualityValue
@@ -449,9 +432,11 @@ bool GraphicsTweaks::UI::SettingsView::get_burnMarksValue() {
     return getGraphicsTweaksConfig().Burnmarks.GetValue();
 }
 void GraphicsTweaks::UI::SettingsView::set_burnMarksValue(bool value) {
+    const auto previous = ConditionalVisibility::Current();
     getGraphicsTweaksConfig().Burnmarks.SetValue(value, instantlySave);
     GraphicsTweaks::PerformancePreset::ApplySettings();
     GraphicsTweaks::VRRenderingParamsSetup::Reload();
+    previous.RefreshChanges();
 }
 
 StringW GraphicsTweaks::UI::SettingsView::get_gpuPerfLevelValue() {
@@ -517,15 +502,7 @@ void GraphicsTweaks::UI::SettingsView::set_FPSCounterAdvancedValue(bool value) {
     DEBUG("Setting Advanced FPS Counter {}", value);
     getGraphicsTweaksConfig().FpsCounterAdvanced.SetValue(value, instantlySave);
     
-    // Load the FPS counter if it's not loaded 
-    if (value && !FPSCounter::counter) {
-        BSML::SharedCoroutineStarter::get_instance()->StartCoroutine(custom_types::Helpers::CoroutineHelper::New(FPSCounter::LoadBund()));
-    }
-
-    // If the counter is not loaded, it will set the active state when it's loaded, otherwise set it now
-    if (FPSCounter::counter) {
-        FPSCounter::counter->SetActive(value);
-    }
+    FPSCounter::UpdateCounter();
 }
 
 // colorSpaceValue

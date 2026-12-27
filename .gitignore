@@ -69,3 +69,7 @@ node_modules/
 
 # QMOD Schema
 mod.json.schema
+
+qpm.settings.json
+toolchain.json
+*.qpkg

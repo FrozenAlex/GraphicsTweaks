@@ -1,8 +1,8 @@
 #pragma once
-#include "beatsaber-hook/shared/safeptr.hpp"
+#include "beatsaber-hook/safeptr.hpp"
 
 // Include the modloader header, which allows us to tell the modloader which mod this is, and the version etc.
-#include "scotland2/shared/loader.hpp"
+#include "scotland2/loader.hpp"
 
 // beatsaber-hook is a modding framework that lets us call functions and fetch field values from in the game
 // It also allows creating objects, configuration, and importantly, hooking methods to modify their values
@@ -17,10 +17,13 @@ namespace GraphicsTweaks {
     namespace Hooks {
         void VRRenderingParamsSetup();
         void GraphyFps();
+        void ScreenDisplacement();
 
     }
 
     namespace VRRenderingParamsSetup {
+        GlobalNamespace::SceneType GetCurrentSceneType();
+        bool UsesScreenDisplacement();
         float GetConfiguredRefreshRate(GlobalNamespace::SceneType sceneType = GlobalNamespace::SceneType::Undefined);
         void ApplyResolutionScale(GlobalNamespace::SceneType sceneType);
         void Reload(std::optional<float> vrResolutionScale = std::nullopt);

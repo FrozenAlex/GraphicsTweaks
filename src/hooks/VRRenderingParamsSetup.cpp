@@ -1,5 +1,5 @@
 #include "main.hpp"
-#include "GraphicsTweaksConfig.hpp"
+#include "Effective.hpp"
 
 #include "GlobalNamespace/OVRManager.hpp"
 #include "GlobalNamespace/OVRPlugin.hpp"
@@ -12,9 +12,9 @@
 #include "UnityEngine/Rendering/GraphicsSettings.hpp"
 #include "UnityEngine/Rendering/Universal/UniversalRenderPipelineAsset.hpp"
 #include "logging.hpp"
-#include "bsml/shared/BSML/MainThreadScheduler.hpp"
+#include "bsml/BSML/MainThreadScheduler.hpp"
 #include "UnityEngine/QualitySettings.hpp"
-#include "beatsaber-hook/shared/hooking.hpp"
+#include "beatsaber-hook/hooking.hpp"
 #include "PlatformDetector.hpp"
 #include "Utils.hpp"
 using namespace GlobalNamespace;
@@ -29,7 +29,7 @@ namespace {
 
         // Quality selects Meta's compositor Super Resolution without a URP pass.
         auto sharpenType = OVRPlugin_LayerSharpenType::None;
-        switch (getGraphicsTweaksConfig().QuestSharpening.GetValue()) {
+        switch (GraphicsTweaks::Effective::QuestSharpening()) {
             case 1: sharpenType = OVRPlugin_LayerSharpenType::Normal; break;
             case 2: sharpenType = OVRPlugin_LayerSharpenType::Quality; break;
         }
@@ -44,14 +44,27 @@ namespace {
         if (!OVRManager::get_fixedFoveatedRenderingSupported()) return;
 
         auto level = currentSceneType == GlobalNamespace::SceneType::Game
-            ? getGraphicsTweaksConfig().InGameFoveatedRenderingLevel.GetValue()
-            : getGraphicsTweaksConfig().MenuFoveatedRenderingLevel.GetValue();
+            ? GraphicsTweaks::Effective::InGameFoveatedRenderingLevel()
+            : GraphicsTweaks::Effective::MenuFoveatedRenderingLevel();
 
         // These APIs route to the active XR backend. The legacy fixed-level
         // setter bypasses the OpenXR feature; dynamic mode varies the selected level.
         OVRManager::set_useDynamicFoveatedRendering(false);
         OVRManager::set_foveatedRenderingLevel(level);
     }
+}
+
+GlobalNamespace::SceneType GraphicsTweaks::VRRenderingParamsSetup::GetCurrentSceneType() {
+    return currentSceneType;
+}
+
+bool GraphicsTweaks::VRRenderingParamsSetup::UsesScreenDisplacement() {
+    if (GraphicsTweaks::isQuest1) return false;
+    if (currentSceneType == GlobalNamespace::SceneType::Game) {
+        return GraphicsTweaks::Effective::WallQuality() == 2
+            || (GraphicsTweaks::Effective::GameShockwaves() && GraphicsTweaks::Effective::NumShockwaves() > 0);
+    }
+    return currentSceneType == GlobalNamespace::SceneType::Menu && GraphicsTweaks::Effective::MenuShockwaves();
 }
 
 float GraphicsTweaks::VRRenderingParamsSetup::GetConfiguredRefreshRate(GlobalNamespace::SceneType sceneType) {
@@ -62,19 +75,9 @@ float GraphicsTweaks::VRRenderingParamsSetup::GetConfiguredRefreshRate(GlobalNam
         : GraphicsTweaks::predefinedRefreshRates.back();
     auto defaultRefreshRate = GraphicsTweaks::model == "Quest 3" ? 120.0f : maxRefreshRate;
 
-    // Set defaults and clamp to max refresh rate.
-    if (getGraphicsTweaksConfig().MenuRefreshRate.GetValue() > maxRefreshRate) {
-        getGraphicsTweaksConfig().MenuRefreshRate.SetValue(maxRefreshRate);
-    } else if (getGraphicsTweaksConfig().MenuRefreshRate.GetValue() == -1) {
-        getGraphicsTweaksConfig().MenuRefreshRate.SetValue(defaultRefreshRate);
-    }
-    if (getGraphicsTweaksConfig().GameRefreshRate.GetValue() > maxRefreshRate) {
-        getGraphicsTweaksConfig().GameRefreshRate.SetValue(maxRefreshRate);
-    } else if (getGraphicsTweaksConfig().GameRefreshRate.GetValue() == -1) {
-        getGraphicsTweaksConfig().GameRefreshRate.SetValue(defaultRefreshRate);
-    }
-
-    return currentSceneType == GlobalNamespace::SceneType::Game ? getGraphicsTweaksConfig().GameRefreshRate.GetValue() : getGraphicsTweaksConfig().MenuRefreshRate.GetValue();
+    float rate = currentSceneType == GlobalNamespace::SceneType::Game
+        ? GraphicsTweaks::Effective::GameRefreshRate() : GraphicsTweaks::Effective::MenuRefreshRate();
+    return rate == -1 ? defaultRefreshRate : std::min(rate, maxRefreshRate);
 }
 
 
@@ -128,8 +131,8 @@ void GraphicsTweaks::VRRenderingParamsSetup::ApplyResolutionScale(GlobalNamespac
     // Undefined is used when changing settings without changing scenes.
     if (sceneType != GlobalNamespace::SceneType::Undefined) currentSceneType = sceneType;
     float scale = currentSceneType == GlobalNamespace::SceneType::Game
-        ? getGraphicsTweaksConfig().GameResolution.GetValue()
-        : getGraphicsTweaksConfig().MenuResolution.GetValue();
+        ? GraphicsTweaks::Effective::GameResolution()
+        : GraphicsTweaks::Effective::MenuResolution();
     if (scale == 0) scale = 1;
 
     // URP reapplies this field to XR render targets when it prepares each camera.
@@ -147,78 +150,38 @@ void GraphicsTweaks::VRRenderingParamsSetup::Reload(std::optional<float> vrResol
         return;
     }
 
-    // Set defaults for resolution scale.
-    if (getGraphicsTweaksConfig().MenuResolution.GetValue() == 0) {
-        getGraphicsTweaksConfig().MenuResolution.SetValue(1);
-    }
-    if (getGraphicsTweaksConfig().GameResolution.GetValue() == 0) {
-        getGraphicsTweaksConfig().GameResolution.SetValue(1);
-    }
-
+    if (!vrRenderingParamsSetup) return;
     GlobalNamespace::SceneType sceneType = vrRenderingParamsSetup->____sceneType;
 
     ApplyResolutionScale(sceneType);
 
-    // Enable dynamic resolution.
-    // Seems to introduce screen distortion, so it's disabled for now.
-    // {
-    //     auto instance = OVRManager::get_instance();
-    //     if (!instance)
-    //     {
-    //         DEBUG("OVRManager instance is null, creating new one...");
-    //         auto ovrManagerGO = UnityEngine::GameObject::New_ctor("OVRManager");
-    //         UnityEngine::Object::DontDestroyOnLoad(ovrManagerGO);
-    //         ovrManagerGO->SetActive(false);
-    //         auto instance = ovrManagerGO->AddComponent<GlobalNamespace::OVRManager*>();
+    const bool distortionsUsed = UsesScreenDisplacement();
 
-        
-    //         instance->set_trackingOriginType(GlobalNamespace::OVRManager_TrackingOrigin::FloorLevel);
-    
-    //         ovrManagerGO->SetActive(true);
-    //         DEBUG("Initialized OVRManager!");
-    //     }
-        
-
-    //     if (instance) {
-    //         // instance->enableDynamicResolution = getGraphicsTweaksConfig().DynamicResolution.GetValue();
-    //         // instance->__cordl_internal_set_maxDynamicResolutionScale(1.0f);
-    //         // instance->__cordl_internal_set_minDynamicResolutionScale(0.6f);
-    //     } else {
-    //         WARNING("OVRManager instance is null!");
-    //     }
-    // }
-   
-
-    bool distortionsUsed = getGraphicsTweaksConfig().WallQuality.GetValue() == 2 || getGraphicsTweaksConfig().MenuShockwaves.GetValue() || getGraphicsTweaksConfig().GameShockwaves.GetValue();
-    // Quest 1 has bugged distortions, so we disable them.
-    if (isQuest1) {
-        distortionsUsed = false;
-    }
-
-    auto aaValue = distortionsUsed ? 0 : getGraphicsTweaksConfig().AntiAliasing.GetValue()*2;
+    auto aaValue = distortionsUsed ? 0 : GraphicsTweaks::Effective::AntiAliasing()*2;
     if (QualitySettings::get_antiAliasing() != aaValue) {
         UnityEngine::QualitySettings::set_antiAliasing(aaValue);
     }
 
     // Apply device performance settings after scene initialization.
     BSML::MainThreadScheduler::ScheduleNextFrame([]() {
+        if (!vrRenderingParamsSetup) return;
         GlobalNamespace::SceneType sceneType = vrRenderingParamsSetup->____sceneType;
 
         ApplyFoveation(sceneType);
         ApplySharpening();
 
-        OVRPlugin::SetClientColorDesc(getGraphicsTweaksConfig().ColorSpace.GetValue());
+        OVRPlugin::SetClientColorDesc(GraphicsTweaks::Effective::ColorSpace());
 
         // Set our CPU/GPU levels. (we subtract 1 because the game uses 0-indexed values)
-        OVRPlugin::set_suggestedCpuPerfLevel(getPerfLevel(getGraphicsTweaksConfig().CpuPerfLevel.GetValue()));
-        OVRPlugin::set_suggestedGpuPerfLevel(getPerfLevel(getGraphicsTweaksConfig().GpuPerfLevel.GetValue()));
+        OVRPlugin::set_suggestedCpuPerfLevel(getPerfLevel(GraphicsTweaks::Effective::CpuPerfLevel()));
+        OVRPlugin::set_suggestedGpuPerfLevel(getPerfLevel(GraphicsTweaks::Effective::GpuPerfLevel()));
 
         // The game validates against its advertised list; keep this request for
         // the additional refresh rates offered by GraphicsTweaks.
         OVRPlugin::set_systemDisplayFrequency(GetConfiguredRefreshRate(sceneType));
 
         // Handle shockwaves.
-        auto shockwaveValue = sceneType == GlobalNamespace::SceneType::Game ? getGraphicsTweaksConfig().GameShockwaves.GetValue() : getGraphicsTweaksConfig().MenuShockwaves.GetValue();
+        auto shockwaveValue = sceneType == GlobalNamespace::SceneType::Game ? GraphicsTweaks::Effective::GameShockwaves() : GraphicsTweaks::Effective::MenuShockwaves();
         auto shockwaveEffectElements = UnityEngine::Resources::FindObjectsOfTypeAll<GlobalNamespace::ShockwaveEffect*>();
         for (UnityW<GlobalNamespace::ShockwaveEffect> shockwaveElement : shockwaveEffectElements) {
             if (shockwaveElement) shockwaveElement->set_enabled(shockwaveValue);

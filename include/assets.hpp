@@ -15,57 +15,75 @@ namespace Assets {
         inline constexpr uint8_t AdvancedSettingsView_bsml[] = {
             #embed "../assets/AdvancedSettingsView.bsml" suffix(, 0) if_empty(0)
         };
+        // SHA-256 617922eced140606daa9987b3bcbd42845e307b8c34ee667bbb8b1ca737acc6c
         inline constexpr uint8_t PresetsView_bsml[] = {
             #embed "../assets/PresetsView.bsml" suffix(, 0) if_empty(0)
         };
+        // SHA-256 22fe5e9fb6b47ed5e93f6eacd9f7272aae92225d3560879cbb6525e13bd6b7e0
         inline constexpr uint8_t SettingsView_bsml[] = {
             #embed "../assets/SettingsView.bsml" suffix(, 0) if_empty(0)
         };
+        // SHA-256 d70c73e744694c3837d8e2f15e9bd9f1cddcfa53986f426585001f348f889567
         inline constexpr uint8_t box_fake_glow_bloom_bund[] = {
             #embed "../assets/box_fake_glow_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 d2cccd446a83aaca3f86e229058af2c52b14b3204ca97836c200973a7eb9ddb2
         inline constexpr uint8_t fpscounter_bund[] = {
             #embed "../assets/fpscounter.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 21a4e7cd2dd8af446173eec4cb19b46348d8e4c5c42d264f715f2f9ea09f8998
         inline constexpr uint8_t glowing_bloom_bund[] = {
             #embed "../assets/glowing_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 0c305fabbcfa75f9ef0e00b0a2c4cee22a2a7601e3a2446f147f2d6e5230e87a
         inline constexpr uint8_t glowing_instanced_hd_bloom_bund[] = {
             #embed "../assets/glowing_instanced_hd_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 eb6d598d92ec60e967bd4e01e8eee3653e60b67b6d382b3e3c9edac34d2021d0
         inline constexpr uint8_t glowing_instanced_lw_bloom_bund[] = {
             #embed "../assets/glowing_instanced_lw_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 a90f081634ecbccecdf1f4c384704e8a8c5c479b3ff6c5b1d2e4d539a5d36aa1
         inline constexpr uint8_t note_hd_bloom_bund[] = {
             #embed "../assets/note_hd_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 a93056f4870ccefe9a2f6ad2e7673eb65f6833a92a74d6a6e219b5fba5754dc9
         inline constexpr uint8_t opaque_neon_bloom_bund[] = {
             #embed "../assets/opaque_neon_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 4bc4c4c722ac7e89b6ba7842d39a53de59bdde51bf630b47ed45c969ba4ef775
         inline constexpr uint8_t parametric_sprite_bloom_bund[] = {
             #embed "../assets/parametric_sprite_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 b971ed82b955fde5f0b408a3f324b32077af58e4600c13788d4d5e4b5e5f69ad
         inline constexpr uint8_t particles_bloom_bund[] = {
             #embed "../assets/particles_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 1c884b75c682b39c22776128283b4bf2dadb63dd55609bafac43a436204a18bc
         inline constexpr uint8_t pointer_bloom_bund[] = {
             #embed "../assets/pointer_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 8cfec2f4c64b9bceff1cd9e76d97ed059e627105651314a38fdafff67f2506ff
         inline constexpr uint8_t saberblade_bloom_bund[] = {
             #embed "../assets/saberblade_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 3acc31342b26324341cfddcfd9d4fff4aadb3b926641f75e23ee2de2cc9ff209
         inline constexpr uint8_t simplelit_bloom_bund[] = {
             #embed "../assets/simplelit_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 204f2a1dc0d466d7721e3d803aa24bcf5e44acc5287bbee3c71d6a6f3dae76a0
         inline constexpr uint8_t transparent_neon_bloom_bund[] = {
             #embed "../assets/transparent_neon_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 f237cd3972a3ca3af767c2b48c24ae4c871aff23c7f7a47d26cd48a1b47c4e55
         inline constexpr uint8_t wall_frame_hd_bloom_bund[] = {
             #embed "../assets/wall_frame_hd_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 779aefc7f86ae458354ed42a8eec98d001923c9ae1117fc97f76645838d91caf
         inline constexpr uint8_t wall_frame_lw_bloom_bund[] = {
             #embed "../assets/wall_frame_lw_bloom.bund" suffix(, 0) if_empty(0)
         };
+        // SHA-256 7dfd169e54df181fe0182b9713f164db5a9effa1bea8a9138e0645c3302680df
     }
 
 #pragma clang diagnostic pop

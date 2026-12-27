@@ -1,6 +1,6 @@
 #pragma once
 #include <string>
-#include "bsml/shared/BSML/Components/Settings/IncrementSetting.hpp"
+#include "bsml/BSML/Components/Settings/IncrementSetting.hpp"
 
 namespace GraphicsTweaks::Formatters {
     std::string FormatTextureResolution(float value);
