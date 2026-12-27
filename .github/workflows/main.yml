@@ -88,7 +88,22 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: GraphicsTweaks
+      - name: Check GitHub's signed release and compare public assets with CI
+        if: needs.publish.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release verify "$GITHUB_REF_NAME"
+          gh release download "$GITHUB_REF_NAME" --dir release \
+            --pattern GraphicsTweaks.qmod --pattern graphicstweaks.qpkg --pattern libgraphicstweaks.so
+          for file in GraphicsTweaks.qmod graphicstweaks.qpkg build/libgraphicstweaks.so; do
+            asset="release/${file##*/}"
+            gh release verify-asset "$GITHUB_REF_NAME" "$asset"
+            cmp "$file" "$asset"
+          done
       - name: Attest the QMOD, QPKG and native libraries
+        id: provenance
         uses: actions/attest@v4
         with:
           subject-path: |
@@ -96,21 +111,25 @@ jobs:
             graphicstweaks.qpkg
             build/libgraphicstweaks.so
             build/debug_libgraphicstweaks.so
+      - name: Verify provenance against this commit, ref and workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: |
+          for file in GraphicsTweaks.qmod graphicstweaks.qpkg build/libgraphicstweaks.so build/debug_libgraphicstweaks.so; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --bundle "$BUNDLE" \
+              --source-digest "$GITHUB_SHA" --source-ref "$GITHUB_REF" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/main.yml"
+          done
 
   verify-release:
-    needs: publish
+    needs: [publish, attest]
+    if: >-
+      !cancelled() && needs.publish.result == 'success' && needs.attest.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - *checkout
       - *download
-      - name: Verify immutable release assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release verify "$GITHUB_REF_NAME"
-          for file in GraphicsTweaks.qmod graphicstweaks.qpkg build/libgraphicstweaks.so; do
-            gh release verify-asset "$GITHUB_REF_NAME" "$file"
-          done
       - *setup
       - name: Restore the published package in a clean ARM64 consumer
         run: python3 tests/consumer.py graphicstweaks.qpkg --registry

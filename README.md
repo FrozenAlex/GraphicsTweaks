@@ -71,8 +71,13 @@ After the tests pass, QPM Action creates or resumes a draft, uploads
 `GraphicsTweaks.qmod`, `libgraphicstweaks.so` and `graphicstweaks.qpkg`,
 publishes the GitHub release, then registers the public QPKG URL with QPM2.
 The debug library is available in the GraphicsTweaks Actions artifact.
-CI attests all four files on successful pushes and manual builds. The tag
-workflow also verifies the immutable assets and runs
+
+On a release, CI verifies GitHub's signed release, downloads the three public
+assets, verifies each against the release attestation and compares it byte
+for byte with the corresponding CI file. Only then does CI attest the build.
+On pushes and manual builds, CI checks the provenance of all four files
+against this workflow, the triggering commit and the exact branch or tag.
+After both checks pass, the tag workflow runs
 `python tests/consumer.py graphicstweaks.qpkg --registry` with an empty cache.
 
 If an upload fails while the release is a draft, rerun the failed job.
