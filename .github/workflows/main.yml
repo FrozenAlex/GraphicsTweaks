@@ -2,40 +2,115 @@ name: NDK build
 on:
   workflow_dispatch:
   push:
-    branches: [ main, dev, BSML-rewrite, song-details ]
+    branches: [ main, dev, BSML-rewrite, song-details, 'ci/**' ]
+    tags: ['v*.*.*']
   pull_request:
     branches: [ main ]
+
+permissions:
+  contents: read
+
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: 2
+
 jobs:
   build:
+    if: github.event_name != 'push' || github.ref_type != 'tag'
     runs-on: ubuntu-latest
-    env:
-      CMAKE_BUILD_PARALLEL_LEVEL: 2
     steps:
-    - uses: actions/checkout@v6
-    - uses: Fernthedev/qpm-action@v2
-      with:
-        workflow_token: ${{ secrets.GITHUB_TOKEN }}
-    - name: Test temporary overrides
-      run: |
-        clang++ -std=c++20 -Iinclude -Ishared tests/overrides.cpp -o /tmp/test-overrides
-        /tmp/test-overrides
-    - name: Build and verify packages
-      run: |
-        qpm2 qmod zip
-        qpm2 qpkg --no-build graphicstweaks.qpkg --offline
-        unzip -p GraphicsTweaks.qmod libgraphicstweaks.so | cmp - build/libgraphicstweaks.so
-        unzip -p GraphicsTweaks.qmod mod.json | jq -e '.packageVersion == "1.47.0_38915" and .modFiles == ["libgraphicstweaks.so"]'
-        for symbol in GT_GetStateV1 GT_SetOverridesV1 GT_ClearOverridesV1; do
-          nm -D --defined-only build/libgraphicstweaks.so | grep " $symbol$"
-        done
-    - name: Restore, compile and package a clean QPM2 consumer
-      run: python3 tests/consumer.py graphicstweaks.qpkg
-    - uses: actions/upload-artifact@v7
-      with:
-        name: GraphicsTweaks
-        if-no-files-found: error
-        path: |
-          GraphicsTweaks.qmod
-          graphicstweaks.qpkg
-          build/libgraphicstweaks.so
-          build/debug/libgraphicstweaks.so
+      - &checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - &setup
+        name: Restore QPM2 dependencies and NDK
+        uses: Fernthedev/qpm-action@43734b515735d7baebddb3098c8f20e61b837e48 # v2
+        with:
+          cache: true
+      - &build
+        name: Build, verify packages and test a clean ARM64 consumer
+        run: bash tests/ci-build.sh
+      - &upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: GraphicsTweaks
+          if-no-files-found: error
+          path: |
+            GraphicsTweaks.qmod
+            graphicstweaks.qpkg
+            build/libgraphicstweaks.so
+            build/debug_libgraphicstweaks.so
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'FrozenAlex/GraphicsTweaks'
+    runs-on: ubuntu-latest
+    concurrency: release-${{ github.ref }}
+    permissions:
+      contents: write
+    steps:
+      - *checkout
+      # Check the committed version before qpm-action can infer it from the tag.
+      - name: Verify tag and public download URL
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(jq -er .version qpm2.json)"
+          test "$(jq -er .qmod.downloadUrl qpm2.json)" = "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/GraphicsTweaks.qmod"
+      - *setup
+      - *build
+      # One publisher owns the entire immutable release. It packs the archives
+      # again, so upload and attest the files left by the publishing step.
+      - name: Publish the release and register the QPKG with QPM2
+        uses: Fernthedev/qpm-action@43734b515735d7baebddb3098c8f20e61b837e48 # v2
+        with:
+          restore: false
+          cache: false
+          resolve_ndk: false
+          publish: now
+          publish_token: ${{ secrets.QPM_KEY }}
+          tag: ${{ github.ref_name }}
+          upload_release: true
+          upload_qmod: true
+          upload_binaries: true
+      - *upload
+
+  attest:
+    needs: [build, publish]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' &&
+      (needs.build.result == 'success' || needs.publish.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - &download
+        uses: actions/download-artifact@v8
+        with:
+          name: GraphicsTweaks
+      - name: Attest the QMOD, QPKG and native libraries
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            GraphicsTweaks.qmod
+            graphicstweaks.qpkg
+            build/libgraphicstweaks.so
+            build/debug_libgraphicstweaks.so
+
+  verify-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *download
+      - name: Verify immutable release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release verify "$GITHUB_REF_NAME"
+          for file in GraphicsTweaks.qmod graphicstweaks.qpkg build/libgraphicstweaks.so; do
+            gh release verify-asset "$GITHUB_REF_NAME" "$file"
+          done
+      - *setup
+      - name: Restore the published package in a clean ARM64 consumer
+        run: python3 tests/consumer.py graphicstweaks.qpkg --registry

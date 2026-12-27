@@ -59,9 +59,26 @@ values, which may differ from hardware readback.
 Run `python tests/consumer.py graphicstweaks.qpkg` after packaging. This uses an
 isolated cache to install the archive, restore its dependencies, compile a
 separate ARM64 library, and verify the required dependency in its QMOD.
-The release tag and `qmod.downloadUrl` must match the package version.
-Publish the GitHub release containing `GraphicsTweaks.qmod` and
-`graphicstweaks.qpkg` before registering the public QPKG URL with QPM2.
+
+## Publishing
+
+Set the repository Actions secret `QPM_KEY` and enable immutable releases.
+Update the version and `qmod.downloadUrl` in `qpm2.json`, refresh
+`qpm2.shared.json`, and push the matching `v<version>` tag after CI passes.
+Branch builds, pull requests and manual runs never publish.
+
+After the tests pass, QPM Action creates or resumes a draft, uploads
+`GraphicsTweaks.qmod`, `libgraphicstweaks.so` and `graphicstweaks.qpkg`,
+publishes the GitHub release, then registers the public QPKG URL with QPM2.
+The debug library is available in the GraphicsTweaks Actions artifact.
+CI attests all four files on successful pushes and manual builds. The tag
+workflow also verifies the immutable assets and runs
+`python tests/consumer.py graphicstweaks.qpkg --registry` with an empty cache.
+
+If an upload fails while the release is a draft, rerun the failed job.
+If only registry publication fails after GitHub publishes, retry
+`qpm2 publish <public-qpkg-url> --backend qpackages` from the matching checkout
+with QPM credentials. Changed assets require a new version and tag.
 
 ## Rendering and FPS
 

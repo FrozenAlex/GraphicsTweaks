@@ -1,15 +1,20 @@
 """Compile, link and package a standalone mod with only the exported API."""
+import argparse
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 import zipfile
 
 project = Path(__file__).resolve().parents[1]
-archive = Path(sys.argv[1]).resolve()
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('archive', type=Path)
+parser.add_argument('--registry', action='store_true',
+                    help='Restore the published version without installing the local QPKG')
+args = parser.parse_args()
+archive = args.archive.resolve()
 with zipfile.ZipFile(archive) as package:
     metadata = json.loads(package.read('qpm2.qpkg.json'))['config']
     assert metadata == json.loads((project / 'qpm2.shared.json').read_text())['config']
@@ -29,7 +34,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # Never install the candidate in the developer's normal package cache.
     write('qpm.settings.json', {'cache': (root / 'packages').as_posix(), 'symlink': True})
     version = metadata['version']
-    constraint = '^' + version
+    constraint = ('=' if args.registry else '^') + version
     write('qpm2.json', {
         'configVersion': '2.0.0', 'id': 'gt-consumer', 'version': '0.1.0',
         'dependenciesDirectory': 'extern', 'sharedDirectory': 'shared', 'additionalData': {},
@@ -45,10 +50,11 @@ with tempfile.TemporaryDirectory() as tmp:
         'packageVersion': '1.47.0_38915', 'modloader': 'Scotland2', 'dependencies': [],
         'modFiles': [], 'lateModFiles': ['libgt-consumer.so'], 'libraryFiles': [],
     })
-    run('qpm2', 'install', '--path', str(archive))
+    if not args.registry:
+        run('qpm2', 'install', '--path', str(archive))
     run('qpm2', 'restore')
     assert (root / 'extern/libs/libgraphicstweaks.so').read_bytes() == binary
-    assert (root / 'extern/includes/graphicstweaks/Overrides.hpp').is_file()
+    assert (root / 'extern/includes/graphicstweaks/Overrides.hpp').read_bytes() == (project / 'shared/Overrides.hpp').read_bytes()
     lock = json.loads((root / 'qpm2.shared.json').read_text())
     assert lock['restoredDependencies']['graphicstweaks']['restoredVersion'] == version
     shutil.copy(project / 'cmake/qpm-toolchain.cmake', root)
