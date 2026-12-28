@@ -10,6 +10,7 @@ namespace GraphicsTweaks {
     // Empty for unrecognized headsets, which should use the runtime API.
     extern std::vector<float> predefinedRefreshRates;
     std::vector<float> GetAvailableRefreshRates();
+    float ResolveRefreshRate(float requested);
 
     void DetectPlatform();
 }
