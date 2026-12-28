@@ -44,6 +44,8 @@ void GraphicsTweaks::UI::SettingsView::DidActivate(bool firstActivation, bool ad
     systemDisplayFrequenciesAvailableValues = ListW<float>::New();
     systemDisplayFrequenciesAvailableLabels = ListW<StringW>::New();
 
+    systemDisplayFrequenciesAvailableValues->Add(-1.0f);
+    systemDisplayFrequenciesAvailableLabels->Add("Auto");
     for (float refreshRate : GetAvailableRefreshRates()) {
         systemDisplayFrequenciesAvailableValues->Add(refreshRate);
         systemDisplayFrequenciesAvailableLabels->Add(fmt::format("{}", refreshRate));

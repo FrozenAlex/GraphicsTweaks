@@ -1,5 +1,9 @@
 #include "PlatformDetector.hpp"
 #include "GlobalNamespace/OVRPlugin.hpp"
+#include "UnityEngine/Screen.hpp"
+#include "UnityEngine/XR/XRSettings.hpp"
+#include <cmath>
+#include <set>
 #include <sys/system_properties.h>
 #include "logging.hpp"
 #include <string>
@@ -16,6 +20,19 @@ namespace GraphicsTweaks {
     
     std::vector<float> GetAvailableRefreshRates() {
         if (!predefinedRefreshRates.empty()) return predefinedRefreshRates;
+        // Phones have no OVR frequencies. Unity reports each display mode separately.
+        if (!isQuest && !UnityEngine::XR::XRSettings::get_isDeviceActive()) {
+            std::set<float> rates;
+            auto add = [&](const UnityEngine::Resolution& mode) {
+                const auto hz = mode.m_RefreshRate;
+                if (hz.denominator && hz.numerator)
+                    rates.insert(std::round(static_cast<float>(hz.numerator) / hz.denominator));
+            };
+            if (auto modes = UnityEngine::Screen::get_resolutions())
+                for (const auto& mode : modes) add(mode);
+            if (rates.empty()) add(UnityEngine::Screen::get_currentResolution());
+            return {rates.begin(), rates.end()};
+        }
         auto rates = GlobalNamespace::OVRPlugin::get_systemDisplayFrequenciesAvailable();
         if (!rates || !rates.size()) return {};
         return {rates.begin(), rates.end()};
