@@ -27,9 +27,28 @@ jobs:
         uses: Fernthedev/qpm-action@43734b515735d7baebddb3098c8f20e61b837e48 # v2
         with:
           cache: true
+      - &ccache
+        name: Cache Android compilation
+        uses: actions/cache@v6
+        with:
+          path: .cache/ccache
+          key: ccache-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: ccache-${{ runner.os }}-${{ runner.arch }}-
       - &build
         name: Build, verify packages and test a clean ARM64 consumer
-        run: bash tests/ci-build.sh
+        env:
+          GRAPHICSTWEAKS_LTO: 'ON'
+          CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
+          CCACHE_COMPILERCHECK: content
+          CCACHE_MAXSIZE: 300M
+        run: |
+          if ! command -v ccache; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ccache
+          fi
+          bash tests/ci-build.sh
+          grep -x 'CMAKE_INTERPROCEDURAL_OPTIMIZATION:BOOL=ON' build/CMakeCache.txt
+          ccache --show-stats
       - &upload
         uses: actions/upload-artifact@v7
         with:
@@ -55,6 +74,7 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$(jq -er .version qpm2.json)"
           test "$(jq -er .qmod.downloadUrl qpm2.json)" = "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/GraphicsTweaks.qmod"
       - *setup
+      - *ccache
       - *build
       # One publisher owns the entire immutable release. It packs the archives
       # again, so upload and attest the files left by the publishing step.
