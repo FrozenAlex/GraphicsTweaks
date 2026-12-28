@@ -6,7 +6,6 @@
 #include "GlobalNamespace/VRRenderingParamsSetup.hpp"
 #include "GlobalNamespace/QuestSettingsApplicatorSO.hpp"
 #include "GlobalNamespace/MenuShockwave.hpp"
-#include <algorithm>
 #include "UnityEngine/Resources.hpp"
 #include "GlobalNamespace/ShockwaveEffect.hpp"
 #include "UnityEngine/Rendering/GraphicsSettings.hpp"
@@ -69,13 +68,9 @@ bool GraphicsTweaks::VRRenderingParamsSetup::UsesScreenDisplacement() {
 
 float GraphicsTweaks::VRRenderingParamsSetup::GetConfiguredRefreshRate(GlobalNamespace::SceneType sceneType) {
     if (sceneType != GlobalNamespace::SceneType::Undefined) currentSceneType = sceneType;
-    const auto rates = GetAvailableRefreshRates();
-    const auto maxRefreshRate = rates.empty() ? 60.0f : std::ranges::max(rates);
-    auto defaultRefreshRate = GraphicsTweaks::model == "Quest 3" ? 120.0f : maxRefreshRate;
-
     float rate = currentSceneType == GlobalNamespace::SceneType::Game
         ? GraphicsTweaks::Effective::GameRefreshRate() : GraphicsTweaks::Effective::MenuRefreshRate();
-    return rate == -1 ? defaultRefreshRate : std::min(rate, maxRefreshRate);
+    return ResolveRefreshRate(rate);
 }
 
 
