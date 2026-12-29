@@ -55,7 +55,7 @@ target_compile_definitions(${COMPILE_ID} PRIVATE MOD_ID="${COMPILE_ID}" VERSION=
 set_property(SOURCE src/main.cpp APPEND PROPERTY COMPILE_DEFINITIONS GIT_COMMIT=0x${GIT_COMMIT})
 target_compile_options(${COMPILE_ID} PRIVATE -frtti -fexceptions -fvisibility=hidden)
 target_link_options(${COMPILE_ID} PRIVATE -Wl,--exclude-libs,ALL -Wl,--no-undefined)
-target_link_libraries(${COMPILE_ID} PRIVATE log z)
+target_link_libraries(${COMPILE_ID} PRIVATE log z GLESv3 EGL dl)
 qpm_apply_toolchain(${COMPILE_ID})
 
 include(cmake/assets.cmake)
@@ -68,6 +68,11 @@ endif()
 option(GRAPHICSTWEAKS_SHADER_DIAGNOSTICS "Log restored-bloom loads, replacements and keyword coverage" OFF)
 if(GRAPHICSTWEAKS_SHADER_DIAGNOSTICS)
     target_compile_definitions(${COMPILE_ID} PRIVATE GRAPHICSTWEAKS_SHADER_DIAGNOSTICS)
+endif()
+
+option(GRAPHICSTWEAKS_GPU_PROFILING "Enable nonblocking bloom/wall GPU timestamp probes" OFF)
+if(GRAPHICSTWEAKS_GPU_PROFILING)
+    target_compile_definitions(${COMPILE_ID} PRIVATE GRAPHICSTWEAKS_GPU_PROFILING)
 endif()
 
 add_custom_command(TARGET ${COMPILE_ID} POST_BUILD

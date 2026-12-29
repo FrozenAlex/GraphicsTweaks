@@ -20,6 +20,7 @@ with zipfile.ZipFile(archive) as package:
     assert metadata == json.loads((project / 'qpm2.shared.json').read_text())['config']
     assert metadata['version'] == json.loads((project / 'qpm2.json').read_text())['version']
     assert package.read('shared/Overrides.hpp') == (project / 'shared/Overrides.hpp').read_bytes()
+    assert package.read('shared/Passthrough.hpp') == (project / 'shared/Passthrough.hpp').read_bytes()
     binary = package.read('bin/libgraphicstweaks.so')
     assert binary == (project / 'build/libgraphicstweaks.so').read_bytes()
 
@@ -71,8 +72,10 @@ qpm_apply_toolchain(gt-consumer)
 """)
     (root / 'consumer.cpp').write_text("""
 #include <graphicstweaks/Overrides.hpp>
+#include <graphicstweaks/Passthrough.hpp>
 using namespace GraphicsTweaks::API;
 extern "C" __attribute__((visibility("default"))) bool test_api() {
+    GraphicsTweaks::Passthrough::GraphicsTweaks_OnSeeThroughPassthroughChanged(0);
     Snapshot state{};
     Handle layer = 0;
     Override patch[] = {{Field::GameResolution, 0.9}, {Field::Mirror, 1}};

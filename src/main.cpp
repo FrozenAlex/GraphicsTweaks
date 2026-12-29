@@ -53,6 +53,7 @@
 #include "ConditionalVisibility.hpp"
 #include "FPSCounter.hpp"
 #include "RestoredBloom/ShaderReplacement.hpp"
+#include "Passthrough/Passthrough.hpp"
 
 #include "UnityEngine/Graphics.hpp"
 #include "PlatformDetector.hpp"
@@ -233,7 +234,7 @@ bool RequiresCameraDepth(const BeatSaber::Settings::Settings& settings) {
       && GraphicsTweaks::Effective::GameShockwaves()
       && GraphicsTweaks::Effective::NumShockwaves() > 0
       && GraphicsTweaks::VRRenderingParamsSetup::GetCurrentSceneType() == GlobalNamespace::SceneType::Game;
-  return highQualitySmoke || gameplayShockwaves;
+  return Passthrough::CameraDepthRequired(highQualitySmoke || gameplayShockwaves);
 }
 
 void ApplyCameraDepth(GlobalNamespace::DepthTextureController* controller, bool needsDepth) {
@@ -245,6 +246,12 @@ void ApplyCameraDepth(GlobalNamespace::DepthTextureController* controller, bool 
   if (cameraData) cameraData->set_requiresDepthTexture(needsDepth);
   if (needsDepth) UnityEngine::Shader::EnableKeyword("DEPTH_TEXTURE_ENABLED");
   else UnityEngine::Shader::DisableKeyword("DEPTH_TEXTURE_ENABLED");
+}
+
+void RefreshCameraDepth(bool needsDepth) {
+  for (auto controller : UnityEngine::Object::FindObjectsOfType<GlobalNamespace::DepthTextureController*>(true)) {
+    ApplyCameraDepth(controller, needsDepth);
+  }
 }
 }
 
@@ -278,15 +285,13 @@ MAKE_HOOK_MATCH(SettingsApplicatorSO_ApplyGraphicSettings,
   // Keep it in sync when settings change, otherwise URP keeps copying depth
   // through intermediate targets even after smoke and distortion are disabled.
   const bool needsDepth = RequiresCameraDepth(*settings);
-  for (auto controller : UnityEngine::Object::FindObjectsOfType<GlobalNamespace::DepthTextureController*>(true)) {
-    ApplyCameraDepth(controller, needsDepth);
-  }
-
+  RefreshCameraDepth(needsDepth);
 
   const bool distortionsUsed = GraphicsTweaks::VRRenderingParamsSetup::UsesScreenDisplacement();
 
-  UnityEngine::QualitySettings::set_antiAliasing(
-      distortionsUsed ? 0 : GraphicsTweaks::Effective::AntiAliasing() * 2);
+  const int samples = distortionsUsed ? 0 : Effective::AntiAliasing() * 2;
+  UnityEngine::QualitySettings::set_antiAliasing(samples);
+  Passthrough::OnRenderSettings(samples, distortionsUsed);
   GraphicsTweaks::ShaderReplacement::Apply();
 }
 
@@ -486,6 +491,7 @@ GT_EXPORT_FUNC void load() {
   GraphicsTweaks::Hooks::VRRenderingParamsSetup();
   GraphicsTweaks::Hooks::ScreenDisplacement();
   GraphicsTweaks::Hooks::GraphyFps();
+  Passthrough::Initialize(RefreshCameraDepth);
   GraphicsTweaks::ShaderReplacement::InstallHooks();
 
   INFO("Installed all hooks!");

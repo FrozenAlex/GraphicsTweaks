@@ -1,5 +1,6 @@
 #include "main.hpp"
 #include "Effective.hpp"
+#include "Passthrough/Passthrough.hpp"
 
 #include "GlobalNamespace/OVRManager.hpp"
 #include "GlobalNamespace/OVRPlugin.hpp"
@@ -95,6 +96,8 @@ MAKE_HOOK_MATCH(
     GlobalNamespace::VRRenderingParamsSetup* self
 ) {
     vrRenderingParamsSetup = self;
+    // A same-settings auto-restart still creates a new set of render targets.
+    GraphicsTweaks::Passthrough::OnSceneReinitialized();
 
     GraphicsTweaks::VRRenderingParamsSetup::Reload();
     // Reload records the new scene before constructing its FPS preset.
@@ -131,7 +134,9 @@ void GraphicsTweaks::VRRenderingParamsSetup::ApplyResolutionScale(GlobalNamespac
     // URP reapplies this field to XR render targets when it prepares each camera.
     auto pipeline = UnityEngine::Rendering::GraphicsSettings::get_currentRenderPipeline()
         .try_cast<UnityEngine::Rendering::Universal::UniversalRenderPipelineAsset>();
-    if (pipeline) pipeline->m_RenderScale = scale;
+    if (!pipeline) return;
+    Passthrough::OnRenderScale(scale);
+    pipeline->m_RenderScale = scale;
 }
 
 void GraphicsTweaks::VRRenderingParamsSetup::Reload(std::optional<float> vrResolutionScale) {
@@ -154,6 +159,8 @@ void GraphicsTweaks::VRRenderingParamsSetup::Reload(std::optional<float> vrResol
     if (QualitySettings::get_antiAliasing() != aaValue) {
         UnityEngine::QualitySettings::set_antiAliasing(aaValue);
     }
+
+    Passthrough::OnRenderSettings(aaValue, distortionsUsed);
 
     // Apply device performance settings after scene initialization.
     BSML::MainThreadScheduler::ScheduleNextFrame([]() {

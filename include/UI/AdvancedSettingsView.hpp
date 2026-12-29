@@ -20,6 +20,7 @@ DECLARE_CLASS_CODEGEN(GraphicsTweaks::UI, AdvancedSettingsView, HMUI::ViewContro
 
     DECLARE_SIMPLE_DTOR();
     DECLARE_BSML_PROPERTY(bool, simpleLitBloom);
+    DECLARE_BSML_PROPERTY(bool, experimentalAaOnly);
     DECLARE_OVERRIDE_METHOD_MATCH(void, DidActivate, &HMUI::ViewController::DidActivate, bool firstActivation, bool addedToHeirarchy, bool screenSystemDisabling);
 
 };

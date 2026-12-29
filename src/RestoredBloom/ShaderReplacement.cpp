@@ -2,6 +2,7 @@
 #include "GlobalNamespace/BeatmapObjectSpawnController.hpp"
 #include "beatsaber-hook/hooking.hpp"
 #include "RestoredBloom/UIShaderDiagnostics.hpp"
+#include "Passthrough/Passthrough.hpp"
 #ifdef GRAPHICSTWEAKS_SHADER_DIAGNOSTICS
 #include "RestoredBloom/GlowWallShaderCoverage.hpp"
 #endif
@@ -245,6 +246,8 @@ void Apply() {
            entry.sourceName, replaced, nearest, restored, UnityEngine::Shader::IsKeywordEnabled("MAIN_EFFECT_ENABLED"));
 #endif
     }
+    // A shader swap can reset the obstacle material's opacity.
+    Passthrough::OnMaterialsChanged(materials);
 }
 
 MAKE_HOOK_MATCH(SpawnController_Start, &GlobalNamespace::BeatmapObjectSpawnController::Start,
