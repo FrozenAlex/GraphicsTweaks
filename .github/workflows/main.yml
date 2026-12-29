@@ -26,8 +26,6 @@ jobs:
         name: Restore QPM2 dependencies and NDK
         uses: Fernthedev/qpm-action@43734b515735d7baebddb3098c8f20e61b837e48 # v2
         with:
-          # QPM v2.0.0 has no CLI assets. Use the action's bleeding2 fallback until the next 2.x release.
-          qpm_version: &qpm_version '^2.0.1'
           cache: true
       - &ccache
         name: Cache Android compilation
@@ -83,7 +81,6 @@ jobs:
       - name: Publish the release and register the QPKG with QPM2
         uses: Fernthedev/qpm-action@43734b515735d7baebddb3098c8f20e61b837e48 # v2
         with:
-          qpm_version: *qpm_version
           restore: false
           cache: false
           resolve_ndk: false
