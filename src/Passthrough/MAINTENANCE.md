@@ -52,11 +52,8 @@ In logcat, `GT_BLOOM_MAIN_MISS FORCED_ONCE` means GT requested a shader
 recompile. Look for `GT_BLOOM_MAIN_FUSE DRAW_OK` to confirm that the fused
 draw actually ran. Keep the path, payload and shader checks in place.
 
-On Quest, first launch GT alone. Then enable SeeThrough for gameplay only
+For each new Quest build, first launch GT alone. Then enable SeeThrough for gameplay only
 and play the same section at qualities 0, 1 and 2. Check both eyes for room
 visibility, solid notes, readable UI and wall opacity. Pause, resume and
 return to the menu each time. The room should disappear in the menu. Enable
 menu passthrough separately and confirm that the room returns.
-
-The [1.45.3 investigation notes](../../docs/Passthrough/) record earlier
-experiments. Repeat the headset checks for each new game build.
