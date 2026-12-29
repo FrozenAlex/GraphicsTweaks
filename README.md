@@ -25,8 +25,8 @@ overrides. The **Restored bloom shaders** toggle stays independent.
 
 The [rendering code](src/Passthrough) also handles UI coverage and wall
 opacity. SeeThrough publishes visibility changes through the
-[native callback](shared/Passthrough.hpp). The [original port notes](docs/Passthrough)
-describe the 1.45.3 build and its measurements. They do not validate 1.47.
+[native callback](shared/Passthrough.hpp). The [passthrough maintenance guide](src/Passthrough/MAINTENANCE.md)
+covers render paths, version checks and Quest testing.
 
 Run `bash tests/Passthrough/run.sh` for the companion and bloom policy tests.
 An optional path to 1.47.0_38915's `libunity.so` checks the loader signature.
