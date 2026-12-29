@@ -15,15 +15,15 @@ namespace Assets {
         inline constexpr uint8_t AdvancedSettingsView_bsml[] = {
             #embed "../assets/AdvancedSettingsView.bsml" suffix(, 0) if_empty(0)
         };
-        // SHA-256 617922eced140606daa9987b3bcbd42845e307b8c34ee667bbb8b1ca737acc6c
+        // SHA-256 c4145d7297abcc8ba12140ba7a5e136b19dfd0ecaf194cf344ee0ba850e84b34
         inline constexpr uint8_t PresetsView_bsml[] = {
             #embed "../assets/PresetsView.bsml" suffix(, 0) if_empty(0)
         };
-        // SHA-256 22fe5e9fb6b47ed5e93f6eacd9f7272aae92225d3560879cbb6525e13bd6b7e0
+        // SHA-256 848df0b7379c0944913e4c5ae1c28912526acc5958fdd9c4335835d53d77080f
         inline constexpr uint8_t SettingsView_bsml[] = {
             #embed "../assets/SettingsView.bsml" suffix(, 0) if_empty(0)
         };
-        // SHA-256 d70c73e744694c3837d8e2f15e9bd9f1cddcfa53986f426585001f348f889567
+        // SHA-256 78b3025dac0042bab75d84cf9e29e705d68357607ebbbc5b1484055d5626e98f
         inline constexpr uint8_t box_fake_glow_bloom_bund[] = {
             #embed "../assets/box_fake_glow_bloom.bund" suffix(, 0) if_empty(0)
         };

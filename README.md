@@ -3,7 +3,35 @@
 Beat Saber `1.47.0_38915` on Quest. With QPM2 and NDK 30 installed,
 run `qpm2 restore` and `qpm2 s qmod` to build `GraphicsTweaks.qmod`.
 Use `qpm2 qpkg --no-build graphicstweaks.qpkg --offline` to package the
-public header and matching ARM64 library.
+public headers and matching ARM64 library.
+
+## Passthrough
+
+[SeeThrough](https://github.com/AmeliaGL0w0/transparencyupdate) 1.0.1 requires
+GraphicsTweaks 0.2.3. Install the local GraphicsTweaks QMOD first while this
+version is unpublished. GraphicsTweaks can run by itself. It installs the
+passthrough render hooks only when it detects SeeThrough.
+
+Enable gameplay or menu passthrough in SeeThrough. GraphicsTweaks follows
+the visible layer and the effective bloom settings, including temporary
+overrides. The **Restored bloom shaders** toggle stays independent.
+
+* With bloom on, the MainEffect path preserves bloom RGB and repairs output
+  alpha. It can combine both operations when the cached shader matches.
+* With bloom off, the final blit uses copied depth to separate the scene from
+  the background. The direct MSAA path without a depth copy is experimental.
+  Enable **Experimental passthrough AA fixes** and restart the game to try it.
+  It defaults to off.
+
+The [rendering code](src/Passthrough) also handles UI coverage and wall
+opacity. SeeThrough publishes visibility changes through the
+[native callback](shared/Passthrough.hpp). The [passthrough maintenance guide](src/Passthrough/MAINTENANCE.md)
+covers render paths, version checks and Quest testing.
+
+Run `bash tests/Passthrough/run.sh` for the companion and bloom policy tests.
+An optional path to 1.47.0_38915's `libunity.so` checks the loader signature.
+Run `python3 tests/Passthrough/render.py` with NumPy, PyOpenGL and Mesa
+GLES 3.2 with OVR_multiview2 to check both eyes against synthetic inputs.
 
 ## Temporary graphics overrides
 
@@ -134,6 +162,7 @@ PC reference retain their original programs.
 
 ## Credits
 
+* [AmeliaGL0w0](https://github.com/AmeliaGL0w0/gt) for the passthrough rendering paths and SeeThrough integration
 * [zoller27osu](https://github.com/zoller27osu), [Sc2ad](https://github.com/Sc2ad) and [jakibaki](https://github.com/jakibaki) - [beatsaber-hook](https://github.com/sc2ad/beatsaber-hook)
 * [raftario](https://github.com/raftario)
 * [Lauriethefish](https://github.com/Lauriethefish), [danrouse](https://github.com/danrouse) and [Bobby Shmurner](https://github.com/BobbyShmurner) for [this template](https://github.com/Lauriethefish/quest-mod-template)
